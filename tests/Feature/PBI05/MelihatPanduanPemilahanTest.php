@@ -39,8 +39,8 @@ class MelihatPanduanPemilahanTest extends TestCase
 
     // ------------------------------------------------------------------ Test Case
 
-    /** TC-PND-01 · Membuka menu Panduan Pemilahan → daftar panduan per kategori tampil. */
-    public function test_tc_pnd_01_mengakses_menu_panduan_menampilkan_daftar_per_kategori(): void
+    /** TC-PND-01 · Membuka /panduan → daftar panduan per kategori aktif tampil. */
+    public function test_tc_pnd_01_mengakses_menu_panduan_menampilkan_daftar_per_kategori_aktif(): void
     {
         $plastik = $this->kategori('Plastik', 'PLS');
         $organik = $this->kategori('Organik', 'ORG');
@@ -58,8 +58,8 @@ class MelihatPanduanPemilahanTest extends TestCase
             ->assertSee('Ringkasan Memilah sisa makanan');
     }
 
-    /** TC-PND-02 · Klik panduan "Plastik" → isi panduan Plastik tampil. */
-    public function test_tc_pnd_02_membuka_salah_satu_topik_panduan(): void
+    /** TC-PND-02 · Membuka /panduan/kategori/{id} Plastik → hanya informasi dan panduan Plastik yang tampil. */
+    public function test_tc_pnd_02_membuka_detail_kategori_hanya_menampilkan_panduan_terkait(): void
     {
         $plastik = $this->kategori('Plastik', 'PLS');
         $this->panduan($plastik, 'Memilah botol plastik', 'memilah-botol-plastik', 'Bilas botol, lepas label, lalu remas.');
@@ -77,8 +77,51 @@ class MelihatPanduanPemilahanTest extends TestCase
             ->assertSee('Bilas botol, lepas label, lalu remas.');
     }
 
-    /** TC-PND-03 · Koneksi database gagal → pesan kesalahan + opsi muat ulang. */
-    public function test_tc_pnd_03_database_gangguan_saat_halaman_diakses(): void
+    /** TC-PND-03 · Membuka /panduan tanpa data kategori/panduan → "Panduan belum tersedia" + Muat Ulang. */
+    public function test_tc_pnd_03_halaman_panduan_tanpa_data_menampilkan_pesan_kosong(): void
+    {
+        $this->get(route('panduan.index'))
+            ->assertOk()
+            ->assertSee('Panduan belum tersedia')
+            ->assertSee('Muat Ulang');
+    }
+
+    /** TC-PND-04 · Kategori Plastik aktif tanpa panduan → nama dan cara penanganan kategori tetap tampil. */
+    public function test_tc_pnd_04_kategori_aktif_tanpa_panduan_tetap_menampilkan_informasi_kategori(): void
+    {
+        $plastik = $this->kategori('Plastik', 'PLS');
+        $plastik->update(['cara_penanganan' => 'Kosongkan isi, bilas, lalu keringkan.']);
+
+        $this->get(route('panduan.index'))
+            ->assertOk()
+            ->assertSee('Plastik')
+            ->assertSee(route('panduan.kategori', $plastik->id_kategori));
+
+        $this->get(route('panduan.kategori', $plastik->id_kategori))
+            ->assertOk()
+            ->assertSee('Plastik')
+            ->assertSee('Kosongkan isi, bilas, lalu keringkan.');
+    }
+
+    /** TC-PND-05 · Kategori Kertas berstatus nonaktif → tidak muncul di /panduan dan detailnya 404. */
+    public function test_tc_pnd_05_kategori_nonaktif_tidak_muncul_di_panduan(): void
+    {
+        $this->kategori('Plastik', 'PLS');
+        $kertas = $this->kategori('Kertas', 'KRT', 'nonaktif');
+        $this->panduan($kertas, 'Memilah kardus', 'memilah-kardus', 'Lipat kardus hingga pipih.');
+
+        $this->get(route('panduan.index'))
+            ->assertOk()
+            ->assertSee('Plastik')
+            ->assertDontSee(route('panduan.kategori', $kertas->id_kategori))
+            ->assertDontSee('Memilah kardus');
+
+        $this->get(route('panduan.kategori', $kertas->id_kategori))->assertNotFound();
+        $this->get(route('panduan.show', 'memilah-kardus'))->assertNotFound();
+    }
+
+    /** Tambahan · Koneksi database gagal → pesan kesalahan + opsi muat ulang. */
+    public function test_database_gangguan_menampilkan_pesan_dan_muat_ulang(): void
     {
         Schema::drop('panduan_pemilahan');
         Schema::drop('kategori_sampah');
@@ -88,15 +131,6 @@ class MelihatPanduanPemilahanTest extends TestCase
             ->assertSee('Data kategori belum dapat dimuat')
             ->assertSee('Muat Ulang')
             ->assertSee('href="'.route('panduan.index').'"', false);
-    }
-
-    /** TC-PND-04 · Tabel panduan kosong → pesan "Panduan belum tersedia". */
-    public function test_tc_pnd_04_belum_ada_data_panduan(): void
-    {
-        $this->get(route('panduan.index'))
-            ->assertOk()
-            ->assertSee('Panduan belum tersedia')
-            ->assertSee('Muat Ulang');
     }
 
     // ------------------------------------------------------------------ Use Case
