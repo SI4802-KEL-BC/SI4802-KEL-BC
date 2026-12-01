@@ -9,6 +9,7 @@ use App\Http\Controllers\AktivitasController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\PanduanPemilahanController;
+use App\Http\Controllers\PoinController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PindaiController;
 use App\Http\Controllers\PublicScheduleController;
@@ -36,6 +37,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/pindai', [PindaiController::class, 'index'])->name('pindai.index');
     Route::post('/pindai', [PindaiController::class, 'simpan'])->name('pindai.simpan');
     Route::get('/pindai/{kode}', [PindaiController::class, 'mulai'])->where('kode', '[A-Za-z0-9_-]+')->name('pindai.mulai');
+    // PBI-17: saldo dan ringkasan reward point milik sendiri.
+    Route::get('/poin', [PoinController::class, 'index'])->name('poin.index');
     // PBI-14: riwayat aktivitas milik sendiri.
     Route::get('/aktivitas', [AktivitasController::class, 'index'])->name('aktivitas.index');
     Route::get('/aktivitas/{aktivitas}', [AktivitasController::class, 'show'])->name('aktivitas.show');

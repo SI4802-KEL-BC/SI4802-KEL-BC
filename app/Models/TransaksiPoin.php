@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** STUB PBI-13: hapus saat model transaksi_poin (PBI-17/18) masuk main. */
 class TransaksiPoin extends Model
 {
     use HasFactory;
@@ -21,6 +20,11 @@ class TransaksiPoin extends Model
     public function aturan(): BelongsTo
     {
         return $this->belongsTo(AturanReward::class, 'id_aturan', 'id_aturan');
+    }
+
+    public function aktivitas(): BelongsTo
+    {
+        return $this->belongsTo(AktivitasPemilahan::class, 'id_aktivitas', 'id_aktivitas');
     }
 
     protected function casts(): array
