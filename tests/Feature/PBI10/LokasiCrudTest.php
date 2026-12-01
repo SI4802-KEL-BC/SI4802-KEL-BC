@@ -130,8 +130,8 @@ class LokasiCrudTest extends TestCase
             ->assertSee('peta-mini', false);
     }
 
-    // TC-10-01
-    public function test_halaman_daftar_menampilkan_titik_dan_peta(): void
+    /** TC-10-01 · Admin membuka /admin/lokasi → peta dan tabel menampilkan seluruh titik. */
+    public function test_tc_10_01_melihat_daftar_dan_peta_lokasi(): void
     {
         $this->titik(['nama_lokasi' => 'Kantin Satu', 'kode_titik' => 'K-1']);
         $this->titik(['nama_lokasi' => 'Pendopo Dua', 'kode_titik' => 'P-2']);
@@ -172,8 +172,8 @@ class LokasiCrudTest extends TestCase
             ->assertViewHas('titikPeta', fn ($peta) => $peta->count() === 6);
     }
 
-    // TC-10-07
-    public function test_daftar_bisa_dicari_dan_difilter(): void
+    /** TC-10-07 · Cari "kantin" atau filter Status/Area → tabel hanya menampilkan data yang sesuai. */
+    public function test_tc_10_07_cari_dan_filter_area_status(): void
     {
         $this->titik(['nama_lokasi' => 'Kantin Satu', 'kode_titik' => 'K-1']);
         $this->titik(['nama_lokasi' => 'Pendopo Dua', 'kode_titik' => 'P-2', 'area' => 'Pendopo', 'status' => 'nonaktif']);
@@ -188,8 +188,8 @@ class LokasiCrudTest extends TestCase
             ->assertViewHas('daftar', fn ($d) => $d->pluck('nama_lokasi')->all() === ['Pendopo Dua']);
     }
 
-    // TC-10-02 dan TC-10-03
-    public function test_admin_bisa_menambah_lokasi_dengan_koordinat_dan_kategori(): void
+    /** TC-10-02 & TC-10-03 · Koordinat (dari klik peta atau diketik manual) + kategori → tersimpan Aktif. */
+    public function test_tc_10_02_03_menambah_lokasi_dengan_koordinat_dan_kategori(): void
     {
         $this->post(route('admin.lokasi.store'), $this->dataValid([
             'latitude' => '-6.974600',
@@ -212,8 +212,8 @@ class LokasiCrudTest extends TestCase
         $this->assertDatabaseHas('lokasi_tempat_sampah', ['kode_titik' => 'N-01', 'status' => 'nonaktif']);
     }
 
-    // TC-10-04
-    public function test_admin_bisa_mengubah_lokasi(): void
+    /** TC-10-04 · Ubah nama, kode, dan koordinat → perubahan tersimpan, id_lokasi tetap. */
+    public function test_tc_10_04_mengubah_lokasi(): void
     {
         $titik = $this->titik(['kode_perangkat' => 'PRK-LAMA']);
 
@@ -230,13 +230,20 @@ class LokasiCrudTest extends TestCase
         $this->assertEqualsWithDelta(-6.976, $titik->latitude, 0.00001);
     }
 
-    // TC-10-05 dan TC-10-06
-    public function test_admin_bisa_menonaktifkan_dan_mengaktifkan_lagi(): void
+    /** TC-10-05 · Nonaktifkan lokasi → status Nonaktif, data tidak terhapus. */
+    public function test_tc_10_05_menonaktifkan_lokasi(): void
     {
         $titik = $this->titik();
 
         $this->post(route('admin.lokasi.toggle', $titik))->assertRedirect();
         $this->assertSame('nonaktif', $titik->fresh()->status);
+        $this->assertDatabaseHas('lokasi_tempat_sampah', ['id_lokasi' => $titik->id_lokasi]);
+    }
+
+    /** TC-10-06 · Aktifkan kembali titik Nonaktif → status Aktif. */
+    public function test_tc_10_06_mengaktifkan_kembali_lokasi(): void
+    {
+        $titik = $this->titik(['status' => 'nonaktif']);
 
         $this->post(route('admin.lokasi.toggle', $titik))->assertRedirect();
         $this->assertSame('aktif', $titik->fresh()->status);
@@ -250,8 +257,8 @@ class LokasiCrudTest extends TestCase
         $this->assertDatabaseHas('lokasi_tempat_sampah', ['id_lokasi' => $titik->id_lokasi]);
     }
 
-    // TC-10-08
-    public function test_koordinat_di_luar_kawasan_kampus_ditolak(): void
+    /** TC-10-08 · Koordinat di luar kawasan → ditolak "Koordinat di luar kawasan Telkom University". */
+    public function test_tc_10_08_koordinat_di_luar_kawasan_kampus_ditolak(): void
     {
         $this->post(route('admin.lokasi.store'), $this->dataValid(['latitude' => '-7.000000']))
             ->assertSessionHasErrors(['latitude' => 'Koordinat berada di luar kawasan Telkom University.']);
@@ -259,8 +266,8 @@ class LokasiCrudTest extends TestCase
         $this->assertDatabaseMissing('lokasi_tempat_sampah', ['kode_titik' => 'N-01']);
     }
 
-    // TC-10-09
-    public function test_data_wajib_kosong_ditolak(): void
+    /** TC-10-09 · Nama kosong / tanpa kategori → validasi gagal per field. */
+    public function test_tc_10_09_data_wajib_kosong_ditolak(): void
     {
         $this->post(route('admin.lokasi.store'), $this->dataValid(['nama_lokasi' => '', 'kategori' => []]))
             ->assertSessionHasErrors(['nama_lokasi', 'kategori']);
@@ -268,8 +275,8 @@ class LokasiCrudTest extends TestCase
         $this->assertDatabaseCount('lokasi_tempat_sampah', 0);
     }
 
-    // TC-10-10
-    public function test_kode_titik_dan_kode_perangkat_duplikat_ditolak(): void
+    /** TC-10-10 · kode_titik atau kode_perangkat sudah ada → ditolak. */
+    public function test_tc_10_10_kode_titik_dan_kode_perangkat_duplikat_ditolak(): void
     {
         $this->titik(['kode_titik' => 'N-01', 'kode_perangkat' => 'PRK-N01']);
 
@@ -280,8 +287,8 @@ class LokasiCrudTest extends TestCase
             ->assertSessionHasErrors(['kode_perangkat' => 'Kode perangkat sudah digunakan.']);
     }
 
-    // TC-10-11
-    public function test_koordinat_bukan_angka_valid_ditolak(): void
+    /** TC-10-11 · Latitude "abc" atau 200 → format koordinat tidak valid. */
+    public function test_tc_10_11_koordinat_bukan_angka_valid_ditolak(): void
     {
         $this->post(route('admin.lokasi.store'), $this->dataValid(['latitude' => 'abc']))
             ->assertSessionHasErrors(['latitude' => 'Format koordinat tidak valid.']);
