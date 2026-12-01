@@ -11,6 +11,7 @@ use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\PanduanPemilahanController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PindaiController;
+use App\Http\Controllers\PetaController;
 use App\Http\Controllers\PublicScheduleController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,10 @@ Route::post('/logout', [AuthController::class, 'keluar'])->middleware('auth')->n
 
 // PBI-13: halaman pengguna (wajib login).
 Route::middleware('auth')->group(function () {
+    // PBI-11: peta lokasi tempat sampah untuk pengguna yang sudah login.
+    Route::get('/peta', [PetaController::class, 'index'])->name('peta.index');
+    Route::get('/peta/data', [PetaController::class, 'data'])->name('peta.data');
+
     // Pengguna memindai QR yang tertempel di tong sampah (URL tetap per tong).
     Route::get('/pindai', [PindaiController::class, 'index'])->name('pindai.index');
     Route::post('/pindai', [PindaiController::class, 'simpan'])->name('pindai.simpan');

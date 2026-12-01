@@ -25,7 +25,7 @@
         ['label' => 'Beranda', 'ikon' => 'beranda', 'url' => route('home'), 'pola' => '/', 'siap' => true],
         ['label' => 'Panduan Pemilahan', 'ikon' => 'buku', 'url' => route('panduan.index'), 'pola' => 'panduan*', 'siap' => true],
         ['label' => 'Jadwal Pengangkutan', 'ikon' => 'kalender', 'url' => route('schedules.public'), 'pola' => 'jadwal-pengangkutan*', 'siap' => true],
-        ['label' => 'Peta Tempat Sampah', 'ikon' => 'pin', 'url' => '#', 'pola' => 'lokasi*', 'siap' => false],
+        ['label' => 'Peta Tempat Sampah', 'ikon' => 'pin', 'url' => route('peta.index'), 'pola' => 'peta*', 'siap' => true],
         ['label' => 'Pindai QR', 'ikon' => 'pindai', 'url' => url('/pindai'), 'pola' => 'pindai*', 'siap' => true],
         ['label' => 'Aktivitas Saya', 'ikon' => 'daftar', 'url' => url('/aktivitas'), 'pola' => 'aktivitas*', 'siap' => true],
         ['label' => 'Poin Saya', 'ikon' => 'koin', 'url' => '#', 'pola' => 'poin*', 'siap' => false],
