@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AturanRewardController;
 use App\Http\Controllers\Admin\LokasiController;
 use App\Http\Controllers\Admin\QrTongController;
 use App\Http\Controllers\Admin\SchedulePageController;
+use App\Http\Controllers\Admin\SimulatorTongController;
 use App\Http\Controllers\Admin\VerifikasiController;
 use App\Http\Controllers\AktivitasController;
 use App\Http\Controllers\AuthController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\PanduanPemilahanController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PindaiController;
 use App\Http\Controllers\PublicScheduleController;
+use App\Http\Middleware\HanyaSelainProduksi;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
@@ -35,6 +37,8 @@ Route::middleware('auth')->group(function () {
     // Pengguna memindai QR yang tertempel di tong sampah (URL tetap per tong).
     Route::get('/pindai', [PindaiController::class, 'index'])->name('pindai.index');
     Route::post('/pindai', [PindaiController::class, 'simpan'])->name('pindai.simpan');
+    // Halaman Pindai menunggu foto dari kamera tong, lalu pindah ke detail aktivitas.
+    Route::get('/pindai/sesi/{sesi}/status', [PindaiController::class, 'statusSesi'])->whereNumber('sesi')->name('pindai.sesi.status');
     Route::get('/pindai/{kode}', [PindaiController::class, 'mulai'])->where('kode', '[A-Za-z0-9_-]+')->name('pindai.mulai');
     // PBI-14: riwayat aktivitas milik sendiri.
     Route::get('/aktivitas', [AktivitasController::class, 'index'])->name('aktivitas.index');
@@ -47,6 +51,12 @@ Route::middleware('auth')->group(function () {
 
 // PBI-13: QR tong sampah untuk dicetak (hanya Admin).
 Route::middleware(['auth', 'role:admin'])->get('/admin/qr-tong', [QrTongController::class, 'index'])->name('admin.qr-tong.index');
+
+// PBI-13: simulator tong pengganti kamera fisik (hanya Admin, dan 404 di APP_ENV=production).
+Route::middleware([HanyaSelainProduksi::class, 'auth', 'role:admin'])->prefix('admin/simulator-tong')->name('admin.simulator-tong.')->group(function () {
+    Route::get('/', [SimulatorTongController::class, 'index'])->name('index');
+    Route::post('/', [SimulatorTongController::class, 'kirim'])->name('kirim');
+});
 
 // PBI-13: verifikasi manual tahap 2 (hanya Admin).
 Route::middleware(['auth', 'role:admin'])->prefix('admin/verifikasi')->name('admin.verifikasi.')->group(function () {

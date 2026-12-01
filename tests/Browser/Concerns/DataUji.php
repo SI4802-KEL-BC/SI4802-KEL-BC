@@ -114,7 +114,7 @@ trait DataUji
      * Kamera tong mengirim foto ke API perangkat situs lokal, persis seperti perangkat sungguhan.
      * Token sama dengan PILAHKU_DEVICE_TOKENS di .env.dusk.local.
      */
-    protected function kirimFotoDariTong(string $kodePerangkat): Response
+    protected function kirimFotoDariTong(string $kodePerangkat, ?string $token = 'dusk-token'): Response
     {
         $gambar = imagecreatetruecolor(64, 64);
         imagefill($gambar, 0, 0, imagecolorallocate($gambar, 59, 130, 246));
@@ -122,7 +122,10 @@ trait DataUji
         imagepng($gambar);
         $png = (string) ob_get_clean();
 
-        return Http::withHeaders(['X-Device-Token' => 'dusk-token', 'Accept' => 'application/json'])
+        // $token null = tanpa header X-Device-Token (dipakai TC-13-14).
+        $header = ['Accept' => 'application/json'] + ($token === null ? [] : ['X-Device-Token' => $token]);
+
+        return Http::withHeaders($header)
             ->attach('foto', $png, 'sampah.png')
             ->post(rtrim(config('app.url'), '/').'/api/perangkat/foto', ['kode_perangkat' => $kodePerangkat]);
     }

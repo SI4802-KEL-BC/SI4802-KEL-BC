@@ -58,21 +58,9 @@ class PilahkuDemoSeeder extends Seeder
 
         // Kategori (dibuat hanya bila belum ada, agar data milik SCRUM-27 tidak ditimpa) + aturan reward aktif.
         $kategori = [];
-        $urutanAturan = 1;
         foreach (self::KATEGORI as $nama => [$kode, $warna, $poin]) {
             $kategori[$nama] = $this->kategori($nama, $kode, $warna);
-            AturanReward::updateOrCreate(
-                ['id_kategori' => $kategori[$nama]->id_kategori],
-                [
-                    'kode_aturan' => 'RWD-'.str_pad((string) $urutanAturan++, 2, '0', STR_PAD_LEFT),
-                    'nama_aturan' => 'Pemilahan '.$nama,
-                    'jenis_aturan' => 'Penambahan',
-                    'poin_per_satuan' => $poin,
-                    'satuan' => 'per item',
-                    'syarat' => ['aktivitas_terverifikasi'],
-                    'status' => 'aktif',
-                ],
-            );
+            $this->aturanReward($kategori[$nama], $poin);
         }
         [$plastik, $kertas, $organik] = [$kategori['Plastik'], $kategori['Kertas'], $kategori['Organik']];
 
@@ -111,7 +99,7 @@ class PilahkuDemoSeeder extends Seeder
             'id_pengguna' => $user->id_pengguna,
             'id_aktivitas' => $a3->id_aktivitas,
             'tanggal' => $a3->tanggal_waktu,
-            'jenis' => 'Perolehan',
+            'jenis' => 'Masuk',
             'jumlah_poin' => 10,
             'keterangan' => 'Poin aktivitas pemilahan #'.$a3->id_aktivitas,
         ]);
@@ -122,6 +110,36 @@ class PilahkuDemoSeeder extends Seeder
             alasan: 'Kategori tidak sesuai tempat sampah',
         );
         VerifikasiSampah::verifikasiAwal($a4, VerifikasiSampah::TIDAK_VALID, 'organik', 0.88, 'Kategori tidak sesuai tempat sampah');
+    }
+
+    /**
+     * Aturan Penambahan per kategori. Aturan yang sudah ada tetap memakai kode_aturan lamanya (kode unik);
+     * aturan baru mendapat kode RWD-xx berikutnya yang belum terpakai. Aman dijalankan berulang kali.
+     */
+    private function aturanReward(KategoriSampah $kategori, int $poin): AturanReward
+    {
+        $aturan = AturanReward::firstOrNew([
+            'id_kategori' => $kategori->id_kategori,
+            'jenis_aturan' => 'Penambahan',
+            'satuan' => 'per item',
+        ]);
+
+        if (! $aturan->exists) {
+            $terakhir = AturanReward::where('kode_aturan', 'like', 'RWD-%')->pluck('kode_aturan')
+                ->map(fn (string $kode) => (int) substr($kode, 4))
+                ->max() ?? 0;
+            $aturan->kode_aturan = 'RWD-'.str_pad((string) ($terakhir + 1), 2, '0', STR_PAD_LEFT);
+            $aturan->berlaku_mulai = now()->toDateString();
+        }
+
+        $aturan->fill([
+            'nama_aturan' => 'Pemilahan '.$kategori->nama_kategori,
+            'poin_per_satuan' => $poin,
+            'syarat' => ['aktivitas_terverifikasi'],
+            'status' => 'aktif',
+        ])->save();
+
+        return $aturan;
     }
 
     private function kategori(string $nama, string $kode, string $warna): KategoriSampah
