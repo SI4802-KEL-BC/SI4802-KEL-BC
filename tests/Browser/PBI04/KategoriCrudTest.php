@@ -8,7 +8,10 @@ use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\DataUji;
 use Tests\DuskTestCase;
 
-/** PBI-04: CRUD kategori sampah melalui GUI browser. */
+/**
+ * SCRUM-27 · PBI-4 CRUD Kategori Sampah — test browser (Chrome).
+ * Method test_tc_kat_xx mengikuti test case di dokumen (TC-KAT-01 s.d. TC-KAT-05); sisanya uji tambahan.
+ */
 class KategoriCrudTest extends DuskTestCase
 {
     use DatabaseTruncation;
@@ -108,7 +111,7 @@ class KategoriCrudTest extends DuskTestCase
         $this->assertDatabaseHas('kategori_sampah', ['kode' => 'LOG', 'status' => 'nonaktif']);
     }
 
-    public function test_tc_kat_06_duplikasi_nama_kategori_ditolak_di_gui(): void
+    public function test_duplikasi_nama_kategori_ditolak_di_gui(): void
     {
         KategoriSampah::create(['nama_kategori' => 'Plastik', 'kode' => 'PLS', 'status' => 'aktif']);
 
@@ -122,7 +125,7 @@ class KategoriCrudTest extends DuskTestCase
         });
     }
 
-    public function test_tc_kat_06_kode_kategori_duplikat_ditolak_di_gui(): void
+    public function test_kode_kategori_duplikat_ditolak_di_gui(): void
     {
         KategoriSampah::create(['nama_kategori' => 'Plastik', 'kode' => 'PLS', 'status' => 'aktif']);
 
@@ -138,7 +141,7 @@ class KategoriCrudTest extends DuskTestCase
         $this->assertDatabaseCount('kategori_sampah', 1);
     }
 
-    public function test_tc_kat_07_user_biasa_tidak_dapat_membuka_halaman_kategori(): void
+    public function test_user_biasa_tidak_dapat_membuka_halaman_kategori(): void
     {
         $this->browse(function (Browser $browser) {
             $browser->visit('/kategori')

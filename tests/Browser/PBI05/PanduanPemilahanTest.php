@@ -8,11 +8,15 @@ use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
-/** PBI-05: melihat panduan pemilahan melalui GUI browser. */
+/**
+ * SCRUM-28 · PBI-5 Melihat Panduan Pemilahan Sampah — test browser (Chrome).
+ * Method test_tc_pnd_xx mengikuti test case di dokumen (TC-PND-01 s.d. TC-PND-05).
+ */
 class PanduanPemilahanTest extends DuskTestCase
 {
     use DatabaseTruncation;
 
+    /** TC-PND-01 · Menu Panduan dari beranda → daftar panduan per kategori aktif tampil. */
     public function test_tc_pnd_01_menu_panduan_menampilkan_daftar_kategori(): void
     {
         $plastik = $this->kategori('Plastik', 'PLS');
@@ -32,6 +36,7 @@ class PanduanPemilahanTest extends DuskTestCase
         });
     }
 
+    /** TC-PND-02 · Detail kategori Plastik → hanya panduan Plastik yang tampil. */
     public function test_tc_pnd_02_pengguna_membuka_detail_instruksi_kategori(): void
     {
         $plastik = $this->kategori('Plastik', 'PLS');
@@ -50,16 +55,18 @@ class PanduanPemilahanTest extends DuskTestCase
         });
     }
 
-    public function test_daftar_tanpa_data_menampilkan_pesan(): void
+    /** TC-PND-03 · /panduan tanpa data → "Panduan belum tersedia" + tombol Muat Ulang. */
+    public function test_tc_pnd_03_daftar_tanpa_data_menampilkan_pesan(): void
     {
         $this->browse(function (Browser $browser) {
             $browser->visit('/panduan')
                 ->assertSee('Panduan belum tersedia')
-                ->assertSee('Kategori akan tampil di sini');
+                ->assertSee('Muat Ulang');
         });
     }
 
-    public function test_kategori_aktif_tetap_memiliki_detail_tanpa_data_panduan(): void
+    /** TC-PND-04 · Kategori aktif tanpa panduan → nama dan cara penanganan tetap tampil. */
+    public function test_tc_pnd_04_kategori_aktif_tanpa_panduan_tetap_tampil(): void
     {
         $kategori = $this->kategori('Plastik', 'PLS');
         $kategori->update([
@@ -81,18 +88,24 @@ class PanduanPemilahanTest extends DuskTestCase
         });
     }
 
-    public function test_kategori_nonaktif_tidak_muncul_di_panduan(): void
+    /** TC-PND-05 · Kategori Kertas nonaktif → tidak muncul di /panduan; detailnya 404 "Kategori tidak ditemukan". */
+    public function test_tc_pnd_05_kategori_nonaktif_tidak_muncul_di_panduan(): void
     {
         $this->kategori('Plastik', 'PLS');
-        $this->kategori('Kaca', 'KCA', 'nonaktif');
+        $kertas = $this->kategori('Kertas', 'KRT', 'nonaktif');
 
-        $this->browse(function (Browser $browser) {
+        $this->browse(function (Browser $browser) use ($kertas) {
             $browser->visit('/panduan')
                 ->assertSee('Plastik')
-                ->assertDontSee('Kaca');
+                ->assertPresent('[data-guide-card][data-search*="plastik"]')
+                ->assertMissing('[data-guide-card][data-search*="kertas"]')
+                // Server menjawab 404 dengan halaman "Kategori tidak ditemukan".
+                ->visit('/panduan/kategori/'.$kertas->id_kategori)
+                ->assertSee('Kategori tidak ditemukan');
         });
     }
 
+    /** Tambahan · Pencarian kategori di halaman panduan. */
     public function test_pencarian_kategori_dapat_dilakukan_dari_halaman_panduan(): void
     {
         $this->kategori('Plastik', 'PLS');
@@ -106,6 +119,7 @@ class PanduanPemilahanTest extends DuskTestCase
         });
     }
 
+    /** Tambahan · Membuka satu topik panduan lewat slug. */
     public function test_pengguna_membuka_detail_instruksi_panduan(): void
     {
         $kategori = $this->kategori('Plastik', 'PLS');
