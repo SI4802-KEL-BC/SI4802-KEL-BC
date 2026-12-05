@@ -23,6 +23,11 @@ class TransaksiPoin extends Model
         return $this->belongsTo(AturanReward::class, 'id_aturan', 'id_aturan');
     }
 
+    public function pengguna(): BelongsTo
+    {
+        return $this->belongsTo(Pengguna::class, 'id_pengguna', 'id_pengguna');
+    }
+
     protected function casts(): array
     {
         return ['tanggal' => 'datetime'];
