@@ -17,6 +17,11 @@ class TransaksiPoin extends Model
 
     protected $fillable = ['id_pengguna', 'id_aktivitas', 'id_aturan', 'tanggal', 'jenis', 'jumlah_poin', 'keterangan'];
 
+    public function pengguna(): BelongsTo
+    {
+        return $this->belongsTo(Pengguna::class, 'id_pengguna', 'id_pengguna');
+    }
+
     public function aturan(): BelongsTo
     {
         return $this->belongsTo(AturanReward::class, 'id_aturan', 'id_aturan');

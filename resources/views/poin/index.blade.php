@@ -29,7 +29,7 @@
             <div>
                 <p class="text-sm font-medium text-emerald-100">Saldo reward point</p>
                 <p class="mt-2 flex items-baseline gap-2"><span class="text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">{{ $formatPoin($saldoPoin) }}</span><span class="text-sm font-semibold text-emerald-100">poin</span></p>
-                <p class="mt-3 text-xs text-emerald-100/80">Dihitung dari seluruh transaksi poin yang tercatat.</p>
+                <p class="mt-3 text-xs text-emerald-100/80">Dihitung dari {{ number_format($jumlahTransaksi, 0, ',', '.') }} transaksi · diperbarui {{ $diperbarui->format('d/m/Y H:i') }}</p>
             </div>
             <span class="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/20">
                 @include('partials.ikon', ['n' => 'koin', 'c' => 'h-7 w-7'])
@@ -74,6 +74,9 @@
                 </div>
             @endforeach
         </div>
+        @if ($maksimumGrafik === 1 && $grafikMingguan->every(fn (array $minggu): bool => $minggu['poin'] === 0))
+            <p class="mt-4 text-center text-xs text-[#7B8981]">Belum ada poin masuk dalam delapan minggu terakhir.</p>
+        @endif
         <p class="mt-3 text-right text-[11px] text-[#8A9890]">Tanggal mulai minggu · {{ now()->format('d/m/Y') }}</p>
     </section>
 
@@ -84,7 +87,7 @@
                     <h2 id="transaksi-terbaru-heading" class="text-base font-semibold text-[#0B2E1D]">Transaksi terbaru</h2>
                     <p class="mt-0.5 text-xs text-[#6B7A72]">Empat transaksi poin terakhir</p>
                 </div>
-                <a href="{{ route('aktivitas.index') }}" class="text-xs font-semibold text-[#15803D] hover:underline">Lihat aktivitas</a>
+                <a href="{{ url('/transaksi') }}" class="text-xs font-semibold text-[#15803D] hover:underline">Lihat semua riwayat</a>
             </div>
             @forelse ($transaksiTerbaru as $transaksi)
                 @php
@@ -107,10 +110,13 @@
                 </article>
             @empty
                 <div class="px-5 py-10 text-center">
-                    <p class="text-sm font-medium text-[#4B5B53]">Belum ada transaksi poin</p>
+                    <p class="text-sm font-medium text-[#4B5B53]">Belum ada poin</p>
                     <p class="mt-1 text-xs text-[#7B8981]">Poin akan tercatat setelah aktivitasmu terverifikasi.</p>
                 </div>
             @endforelse
+            <div class="border-t border-[#EEF2F0] px-5 py-4">
+                <a href="{{ url('/transaksi') }}" class="inline-flex h-10 items-center justify-center rounded-lg bg-[#16A34A] px-4 text-sm font-semibold text-white hover:bg-[#15803D]">Riwayat Transaksi</a>
+            </div>
         </section>
 
         <section class="rounded-xl border border-[#E4EBE7] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]" aria-labelledby="aturan-poin-heading">
