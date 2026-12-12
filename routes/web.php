@@ -33,9 +33,10 @@ Route::post('/logout', [AuthController::class, 'keluar'])->middleware('auth')->n
 
 // PBI-13: halaman pengguna (wajib login).
 Route::middleware('auth')->group(function () {
-    // PBI-11: peta lokasi tempat sampah untuk pengguna yang sudah login.
+    // PBI-11 & PBI-12: peta lokasi dan detail titik tempat sampah untuk pengguna yang sudah login.
     Route::get('/peta', [PetaController::class, 'index'])->name('peta.index');
     Route::get('/peta/data', [PetaController::class, 'data'])->name('peta.data');
+    Route::get('/peta/{lokasi}', [PetaController::class, 'show'])->whereNumber('lokasi')->name('peta.show');
 
     // Pengguna memindai QR yang tertempel di tong sampah (URL tetap per tong).
     Route::get('/pindai', [PindaiController::class, 'index'])->name('pindai.index');

@@ -114,7 +114,7 @@
             <form method="POST" action="{{ route('pindai.simpan') }}" class="mt-3 flex flex-col gap-3 sm:flex-row">
                 @csrf
                 <label for="kode_perangkat" class="sr-only">Kode tong</label>
-                <input id="kode_perangkat" name="kode_perangkat" type="text" value="{{ old('kode_perangkat') }}" maxlength="30" autocomplete="off" autocapitalize="characters"
+                <input id="kode_perangkat" name="kode_perangkat" type="text" value="{{ old('kode_perangkat', request('kode')) }}" maxlength="30" autocomplete="off" autocapitalize="characters"
                        placeholder="DEV-0001" required
                        class="h-11 flex-1 rounded-xl border border-[#D5E2DA] px-4 font-mono text-sm outline-none placeholder:text-[#9AAFA2] focus:border-[#16A34A] focus:ring-4 focus:ring-[#16A34A]/10">
                 <button type="submit" class="h-11 rounded-xl border border-[#16A34A] px-6 text-sm font-semibold text-[#15803D] transition hover:bg-[#F1FAF4]">Mulai Sesi</button>
