@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AturanRewardController;
 use App\Http\Controllers\Admin\LokasiController;
 use App\Http\Controllers\Admin\QrTongController;
 use App\Http\Controllers\Admin\SchedulePageController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\PanduanPemilahanController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PindaiController;
 use App\Http\Controllers\PublicScheduleController;
+use App\Http\Controllers\RiwayatPoinController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
@@ -42,6 +44,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/aktivitas/{aktivitas}/status', [AktivitasController::class, 'status'])->name('aktivitas.status');
     Route::patch('/aktivitas/{aktivitas}/catatan', [AktivitasController::class, 'ubahCatatan'])->name('aktivitas.catatan');
     Route::delete('/aktivitas/{aktivitas}', [AktivitasController::class, 'destroy'])->name('aktivitas.destroy');
+    // PBI-18: riwayat transaksi reward point milik pengguna yang sedang login.
+    Route::get('/poin', [RiwayatPoinController::class, 'index'])->name('poin.index');
 });
 
 // PBI-13: QR tong sampah untuk dicetak (hanya Admin).
@@ -52,6 +56,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin/verifikasi')->name('adm
     Route::get('/', [VerifikasiController::class, 'index'])->name('index');
     Route::get('/{aktivitas}', [VerifikasiController::class, 'show'])->name('show');
     Route::post('/{aktivitas}', [VerifikasiController::class, 'proses'])->name('proses');
+});
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin/aturan-reward')->name('admin.aturan-reward.')->group(function () {
+    Route::get('/', [AturanRewardController::class, 'index'])->name('index');
+    Route::post('/', [AturanRewardController::class, 'store'])->name('store');
+    Route::put('/{aturan}', [AturanRewardController::class, 'update'])->name('update');
+    Route::patch('/{aturan}/status', [AturanRewardController::class, 'toggle'])->name('toggle');
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin/lokasi')->name('admin.lokasi.')->group(function () {

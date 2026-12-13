@@ -28,11 +28,12 @@
         ['label' => 'Peta Tempat Sampah', 'ikon' => 'pin', 'url' => '#', 'pola' => 'lokasi*', 'siap' => false],
         ['label' => 'Pindai QR', 'ikon' => 'pindai', 'url' => url('/pindai'), 'pola' => 'pindai*', 'siap' => true],
         ['label' => 'Aktivitas Saya', 'ikon' => 'daftar', 'url' => url('/aktivitas'), 'pola' => 'aktivitas*', 'siap' => true],
-        ['label' => 'Poin Saya', 'ikon' => 'koin', 'url' => '#', 'pola' => 'poin*', 'siap' => false],
+        ['label' => 'Riwayat Poin', 'ikon' => 'koin', 'url' => route('poin.index'), 'pola' => 'poin*', 'siap' => true],
         ['label' => 'Alur Pengelolaan', 'ikon' => 'alur', 'url' => '#', 'pola' => 'alur*', 'siap' => false],
     ];
     $menuAdmin = [
         ['label' => 'Verifikasi Manual', 'ikon' => 'perisai', 'url' => url('/admin/verifikasi'), 'pola' => 'admin/verifikasi*', 'siap' => true],
+        ['label' => 'Aturan Reward Point', 'ikon' => 'koin', 'url' => route('admin.aturan-reward.index'), 'pola' => 'admin/aturan-reward*', 'siap' => true],
         ['label' => 'QR Tong Sampah', 'ikon' => 'qr', 'url' => url('/admin/qr-tong'), 'pola' => 'admin/qr-tong*', 'siap' => true],
         ['label' => 'Kelola Jadwal', 'ikon' => 'kalender', 'url' => route('admin.schedules.index'), 'pola' => 'admin/jadwal-pengangkutan*', 'siap' => true],
         ['label' => 'Kelola Lokasi', 'ikon' => 'pin', 'url' => route('admin.lokasi.index'), 'pola' => 'admin/lokasi*', 'siap' => true],
