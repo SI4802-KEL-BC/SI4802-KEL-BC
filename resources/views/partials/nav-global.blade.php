@@ -14,6 +14,7 @@
     if ($penggunaNav) {
         $tautanNav[] = ['Pindai QR', route('pindai.index'), 'pindai*'];
         $tautanNav[] = ['Aktivitas Saya', route('aktivitas.index'), 'aktivitas*'];
+        $tautanNav[] = ['Pengingat', route('pengingat.index'), 'pengingat*'];
         $tautanNav[] = ['Profil', route('profil.show'), 'profile*'];
     }
     if ($adminNav) {

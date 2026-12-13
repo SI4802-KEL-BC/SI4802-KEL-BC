@@ -80,7 +80,7 @@
                 <h1>Jadwal Pengangkutan</h1>
                 <p class="subtitle">Lihat jadwal aktif pengangkutan sampah di lingkungan kampus.</p>
             </div>
-            <a class="primary" href="#pengingat">Atur Pengingat <span aria-hidden="true">&nbsp;↗</span></a>
+            <a class="primary" href="{{ route('pengingat.index') }}">Atur Pengingat <span aria-hidden="true">&nbsp;↗</span></a>
         </header>
 
         @if ($filterError)
@@ -204,8 +204,7 @@
                     <h2>Pengingat Kamu</h2>
                     <p>Atur pengingat agar tidak melewatkan jadwal pengangkutan berikutnya.</p>
                 </div>
-                <a class="primary" href="#pengingat" aria-label="Atur pengingat (fitur PBI-09)">Atur Pengingat</a>
-                <p class="reminder-hint">Pengaturan pengingat segera tersedia.</p>
+                <a class="primary" href="{{ route('pengingat.index') }}">Atur Pengingat</a>
             </aside>
         </div>
         <p class="footer-note">Jadwal mengikuti data aktif yang dikelola oleh admin. Status pengangkutan dihitung berdasarkan waktu WIB.</p>

@@ -9,6 +9,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\PanduanPemilahanController;
 use App\Http\Controllers\PenggunaController;
+use App\Http\Controllers\PengingatJadwalController;
 use App\Http\Controllers\PindaiController;
 use App\Http\Controllers\PublicScheduleController;
 use Illuminate\Support\Facades\Route;
@@ -84,6 +85,8 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/pengingat', [PengingatJadwalController::class, 'index'])->name('pengingat.index');
+    Route::post('/pengingat', [PengingatJadwalController::class, 'simpan'])->name('pengingat.simpan');
     Route::get('/profile', [PenggunaController::class, 'show'])->name('profil.show');
     Route::get('/profile/edit', [PenggunaController::class, 'edit'])->name('profil.edit');
     Route::put('/profile', [PenggunaController::class, 'update'])->name('profil.update');
