@@ -3,6 +3,14 @@
 @section('judul', 'Profil Civitas Kampus')
 @section('isi')
 <div class="space-y-6">
+    @if ($gagalMemuat)
+        <div role="alert" class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            <p class="font-bold">Data profil belum dapat dimuat.</p>
+            <p class="mt-1">Terjadi kesalahan saat mengambil profil atau ringkasan aktivitas. Silakan muat ulang halaman.</p>
+            <a href="{{ route('profil.show') }}" class="mt-3 inline-flex rounded-lg bg-red-700 px-3 py-2 font-bold text-white">Muat Ulang</a>
+        </div>
+    @endif
+
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -17,6 +25,7 @@
             <p class="mt-1 text-xs sm:text-sm text-slate-500">
                 Informasi identitas kampus dan data akun pengguna.
             </p>
+            <p class="mt-1 text-sm font-semibold text-slate-700">Nama panggilan: {{ $user->nama_panggilan ?: '-' }}</p>
         </div>
 
         <a
@@ -35,6 +44,22 @@
             <span>Edit Data & Pengaturan</span>
         </a>
     </div>
+
+    <!-- Ringkasan aktivitas dan reward -->
+    <section aria-label="Ringkasan aktivitas dan reward" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Aktivitas Pemilahan</p>
+            <p class="mt-2 text-3xl font-extrabold text-slate-900">{{ number_format($ringkasan['total']) }}</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Aktivitas Terverifikasi</p>
+            <p class="mt-2 text-3xl font-extrabold text-emerald-700">{{ number_format($ringkasan['terverifikasi']) }}</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Saldo Reward Point</p>
+            <p class="mt-2 text-3xl font-extrabold text-amber-600">{{ number_format($saldoPoin) }} <span class="text-sm">poin</span></p>
+        </div>
+    </section>
 
     <!-- Main Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -261,8 +286,8 @@
                     </div>
 
                     <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
-                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                        Aktif
+                        <span class="h-1.5 w-1.5 rounded-full {{ $user->status_akun === 'aktif' ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                        {{ ucfirst($user->status_akun) }}
                     </span>
 
                 </div>
