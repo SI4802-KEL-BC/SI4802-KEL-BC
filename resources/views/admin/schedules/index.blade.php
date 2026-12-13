@@ -75,7 +75,10 @@
         </header>
 
         @if (session('success'))
-            <div class="notice success" role="status">{{ session('success') }}</div>
+            <div class="notice success" id="schedule-success-notice" role="status">{{ session('success') }}</div>
+            <script>
+                window.setTimeout(() => document.getElementById('schedule-success-notice')?.remove(), 3000);
+            </script>
         @endif
         @if ($errors->has('status'))
             <div class="notice error" role="alert">{{ $errors->first('status') }}</div>
