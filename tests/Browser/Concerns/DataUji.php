@@ -38,7 +38,19 @@ trait DataUji
             ['nama_kategori' => 'Plastik'],
             ['kode' => 'PLS', 'warna_label' => '#3b82f6', 'status' => 'aktif'],
         );
-        AturanReward::firstOrCreate(['id_kategori' => $kategori->id_kategori], ['poin_per_satuan' => 10, 'status' => 'aktif']);
+        AturanReward::firstOrCreate(
+            ['id_kategori' => $kategori->id_kategori],
+            [
+                'kode_aturan' => 'RWD-'.str_pad((string) $kategori->id_kategori, 2, '0', STR_PAD_LEFT),
+                'nama_aturan' => 'Pemilahan Plastik',
+                'jenis_aturan' => 'Penambahan',
+                'poin_per_satuan' => 10,
+                'satuan' => 'per item',
+                'syarat' => ['aktivitas_terverifikasi'],
+                'berlaku_mulai' => now()->toDateString(),
+                'status' => 'aktif',
+            ],
+        );
 
         return $kategori;
     }
@@ -102,7 +114,7 @@ trait DataUji
      * Kamera tong mengirim foto ke API perangkat situs lokal, persis seperti perangkat sungguhan.
      * Token sama dengan PILAHKU_DEVICE_TOKENS di .env.dusk.local.
      */
-    protected function kirimFotoDariTong(string $kodePerangkat): Response
+    protected function kirimFotoDariTong(string $kodePerangkat, ?string $token = 'dusk-token'): Response
     {
         $gambar = imagecreatetruecolor(64, 64);
         imagefill($gambar, 0, 0, imagecolorallocate($gambar, 59, 130, 246));
@@ -110,7 +122,10 @@ trait DataUji
         imagepng($gambar);
         $png = (string) ob_get_clean();
 
-        return Http::withHeaders(['X-Device-Token' => 'dusk-token', 'Accept' => 'application/json'])
+        // $token null = tanpa header X-Device-Token (dipakai TC-13-14).
+        $header = ['Accept' => 'application/json'] + ($token === null ? [] : ['X-Device-Token' => $token]);
+
+        return Http::withHeaders($header)
             ->attach('foto', $png, 'sampah.png')
             ->post(rtrim(config('app.url'), '/').'/api/perangkat/foto', ['kode_perangkat' => $kodePerangkat]);
     }

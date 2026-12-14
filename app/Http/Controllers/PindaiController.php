@@ -6,6 +6,7 @@ use App\Models\AktivitasPemilahan;
 use App\Models\LokasiTempatSampah;
 use App\Models\SesiPembuangan;
 use App\Services\PindaiTongService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -37,6 +38,34 @@ class PindaiController extends Controller
                 ->limit(3)
                 ->get(),
         ]);
+    }
+
+    /**
+     * GET /pindai/sesi/{sesi}/status — dipanggil berkala oleh halaman Pindai selama sesi menunggu foto.
+     * Begitu kamera tong mengirim foto (sesi Selesai), halaman pindah ke detail aktivitas yang berisi hasil verifikasi.
+     */
+    public function statusSesi(Request $request, SesiPembuangan $sesi): JsonResponse
+    {
+        // Sesi milik orang lain dianggap tidak ada.
+        abort_unless((int) $sesi->id_pengguna === (int) $request->user()->id_pengguna, 404);
+
+        if ($sesi->status_sesi === SesiPembuangan::AKTIF && $sesi->sudahLewatBatas()) {
+            $sesi->kedaluwarsakan(); // tanpa foto sampai batas waktu: tidak ada aktivitas
+        }
+
+        $aktivitas = $sesi->status_sesi === SesiPembuangan::SELESAI ? $sesi->aktivitas()->first() : null;
+
+        return response()->json([
+            'status_sesi' => $sesi->status_sesi,
+            'sisa_detik' => $sesi->status_sesi === SesiPembuangan::AKTIF
+                ? max(0, $sesi->kedaluwarsa_pada->timestamp - now()->timestamp)
+                : 0,
+            'aktivitas' => $aktivitas ? [
+                'id' => $aktivitas->id_aktivitas,
+                'status_verifikasi' => $aktivitas->status_verifikasi,
+                'url' => route('aktivitas.show', $aktivitas),
+            ] : null,
+        ])->header('Cache-Control', 'no-store');
     }
 
     /** GET /pindai/{kode} — tujuan URL di QR tong (dibuka kamera bawaan HP atau pemindai di halaman ini). */

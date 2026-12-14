@@ -4,6 +4,7 @@ namespace Tests\Feature\PBI04;
 
 use App\Models\KategoriSampah;
 use App\Models\Pengguna;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -26,8 +27,8 @@ class KategoriCrudTest extends TestCase
         $this->actingAs(Pengguna::factory()->admin()->create());
     }
 
-    /** TC-KAT-06 · Nama "Plastik" (atau kodenya) sudah ada → ditolak, pesan sudah digunakan. */
-    public function test_tc_kat_06_menambah_kategori_dengan_nama_atau_kode_duplikat(): void
+    /** Tambahan (di luar TC dokumen) · Nama "Plastik" (atau kodenya) sudah ada → ditolak, pesan sudah digunakan. */
+    public function test_menambah_kategori_dengan_nama_atau_kode_duplikat_ditolak(): void
     {
         KategoriSampah::create(['nama_kategori' => 'Plastik', 'kode' => 'PLS', 'status' => 'aktif']);
 
@@ -40,8 +41,17 @@ class KategoriCrudTest extends TestCase
         $this->assertDatabaseCount('kategori_sampah', 1);
     }
 
-    /** TC-KAT-07 · User biasa / belum login membuka halaman → 403 / redirect login. */
-    public function test_tc_kat_07_non_admin_mengakses_halaman_kategori(): void
+    /** Design Tabel kategori_sampah: nama_kategori unique juga di database, bukan hanya di form. */
+    public function test_tabel_kategori_menolak_nama_dobel_di_database(): void
+    {
+        KategoriSampah::create(['nama_kategori' => 'Plastik', 'kode' => 'PLS', 'status' => 'aktif']);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        KategoriSampah::create(['nama_kategori' => 'Plastik', 'kode' => 'PLS2', 'status' => 'aktif']);
+    }
+
+    /** Tambahan (di luar TC dokumen) · User biasa / belum login membuka halaman → 403 / redirect login. */
+    public function test_non_admin_mengakses_halaman_kategori_ditolak(): void
     {
         auth()->logout();
         $this->get(route('kategori.index'))->assertRedirect(route('login'));

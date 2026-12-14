@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\AturanRewardController;
 use App\Http\Controllers\Admin\LokasiController;
 use App\Http\Controllers\Admin\QrTongController;
 use App\Http\Controllers\Admin\SchedulePageController;
+use App\Http\Controllers\Admin\SimulatorTongController;
 use App\Http\Controllers\Admin\VerifikasiController;
 use App\Http\Controllers\AktivitasController;
 use App\Http\Controllers\AuthController;
@@ -10,14 +12,18 @@ use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\PanduanPemilahanController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PengingatJadwalController;
+use App\Http\Controllers\PetaController;
 use App\Http\Controllers\PindaiController;
+use App\Http\Controllers\PoinController;
 use App\Http\Controllers\PublicScheduleController;
+use App\Http\Middleware\HanyaSelainProduksi;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
 
 Route::get('/panduan', [PanduanPemilahanController::class, 'index'])->name('panduan.index');
 Route::get('/panduan/kategori/{id}', [PanduanPemilahanController::class, 'showKategori'])->name('panduan.kategori');
+Route::get('/panduan/jenis/{id}', [PanduanPemilahanController::class, 'showJenis'])->whereNumber('id')->name('panduan.jenis');
 Route::get('/panduan/{slug}', [PanduanPemilahanController::class, 'show'])->name('panduan.show');
 
 // Masuk dan keluar akun (tabel pengguna: email_kampus + kata_sandi).
@@ -32,9 +38,16 @@ Route::post('/logout', [AuthController::class, 'keluar'])->middleware('auth')->n
 
 // PBI-13: halaman pengguna (wajib login).
 Route::middleware('auth')->group(function () {
+    // PBI-11 & PBI-12: peta lokasi dan detail titik tempat sampah untuk pengguna yang sudah login.
+    Route::get('/peta', [PetaController::class, 'index'])->name('peta.index');
+    Route::get('/peta/data', [PetaController::class, 'data'])->name('peta.data');
+    Route::get('/peta/{lokasi}', [PetaController::class, 'show'])->whereNumber('lokasi')->name('peta.show');
+
     // Pengguna memindai QR yang tertempel di tong sampah (URL tetap per tong).
     Route::get('/pindai', [PindaiController::class, 'index'])->name('pindai.index');
     Route::post('/pindai', [PindaiController::class, 'simpan'])->name('pindai.simpan');
+    // Halaman Pindai menunggu foto dari kamera tong, lalu pindah ke detail aktivitas.
+    Route::get('/pindai/sesi/{sesi}/status', [PindaiController::class, 'statusSesi'])->whereNumber('sesi')->name('pindai.sesi.status');
     Route::get('/pindai/{kode}', [PindaiController::class, 'mulai'])->where('kode', '[A-Za-z0-9_-]+')->name('pindai.mulai');
     // PBI-14: riwayat aktivitas milik sendiri.
     Route::get('/aktivitas', [AktivitasController::class, 'index'])->name('aktivitas.index');
@@ -43,16 +56,31 @@ Route::middleware('auth')->group(function () {
     Route::get('/aktivitas/{aktivitas}/status', [AktivitasController::class, 'status'])->name('aktivitas.status');
     Route::patch('/aktivitas/{aktivitas}/catatan', [AktivitasController::class, 'ubahCatatan'])->name('aktivitas.catatan');
     Route::delete('/aktivitas/{aktivitas}', [AktivitasController::class, 'destroy'])->name('aktivitas.destroy');
+    // PBI-17: saldo dan ringkasan reward point milik sendiri.
+    Route::get('/poin', [PoinController::class, 'index'])->name('poin.index');
 });
 
 // PBI-13: QR tong sampah untuk dicetak (hanya Admin).
 Route::middleware(['auth', 'role:admin'])->get('/admin/qr-tong', [QrTongController::class, 'index'])->name('admin.qr-tong.index');
+
+// PBI-13: simulator tong pengganti kamera fisik (hanya Admin, dan 404 di APP_ENV=production).
+Route::middleware([HanyaSelainProduksi::class, 'auth', 'role:admin'])->prefix('admin/simulator-tong')->name('admin.simulator-tong.')->group(function () {
+    Route::get('/', [SimulatorTongController::class, 'index'])->name('index');
+    Route::post('/', [SimulatorTongController::class, 'kirim'])->name('kirim');
+});
 
 // PBI-13: verifikasi manual tahap 2 (hanya Admin).
 Route::middleware(['auth', 'role:admin'])->prefix('admin/verifikasi')->name('admin.verifikasi.')->group(function () {
     Route::get('/', [VerifikasiController::class, 'index'])->name('index');
     Route::get('/{aktivitas}', [VerifikasiController::class, 'show'])->name('show');
     Route::post('/{aktivitas}', [VerifikasiController::class, 'proses'])->name('proses');
+});
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin/aturan-reward')->name('admin.aturan-reward.')->group(function () {
+    Route::get('/', [AturanRewardController::class, 'index'])->name('index');
+    Route::post('/', [AturanRewardController::class, 'store'])->name('store');
+    Route::put('/{aturan}', [AturanRewardController::class, 'update'])->name('update');
+    Route::patch('/{aturan}/status', [AturanRewardController::class, 'toggle'])->name('toggle');
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin/lokasi')->name('admin.lokasi.')->group(function () {
