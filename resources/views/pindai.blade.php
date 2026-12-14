@@ -46,13 +46,19 @@
 
 {{-- Status sesi --}}
 @if ($sesiAktif)
-    <div class="mt-6 rounded-2xl border border-[#BBE5CA] bg-[#E8F7EE] px-5 py-4">
+    <div id="kartu-sesi" class="mt-6 rounded-2xl border border-[#BBE5CA] bg-[#E8F7EE] px-5 py-4"
+         data-url-status="{{ route('pindai.sesi.status', $sesiAktif->id_sesi) }}">
         <div class="flex items-start gap-3">
             <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#16A34A] text-white">@include('partials.ikon', ['n' => 'centang', 'c' => 'h-4 w-4'])</span>
             <div class="min-w-0 flex-1 text-sm">
                 <p class="font-semibold text-[#15803D]">QR berhasil dipindai di {{ $sesiAktif->lokasi->nama_lokasi ?? 'tempat sampah' }}</p>
                 <p class="mt-0.5 text-[#0F2A1C]">Silakan buang sampahmu sekarang. Kamera tempat sampah akan memotret sampah secara otomatis sebelum
                     <strong>{{ $sesiAktif->kedaluwarsa_pada->format('H:i') }}</strong>.</p>
+                {{-- Diperbarui skrip di bawah: begitu foto masuk, halaman pindah ke hasil verifikasi. --}}
+                <p id="status-tunggu" role="status" aria-live="polite" class="mt-2 flex items-center gap-2 font-medium text-[#15803D]">
+                    <span class="h-2 w-2 animate-pulse rounded-full bg-[#16A34A]"></span>
+                    <span id="teks-tunggu">Menunggu foto dari kamera tong…</span>
+                </p>
                 <div class="mt-3 flex items-center gap-3">
                     <div class="h-2 flex-1 overflow-hidden rounded-full bg-white/70">
                         <div id="bilah-sesi" class="h-full rounded-full bg-[#16A34A] transition-[width] duration-1000 ease-linear" style="width: {{ $sessionTtl > 0 ? min(100, round($sisaDetik / $sessionTtl * 100)) : 0 }}%"></div>
@@ -199,6 +205,47 @@
             bilah.classList.toggle('bg-[#F59E0B]', hampir);
             if (sisa === 0) clearInterval(timer);
         }, 1000);
+    })();
+
+    // --- Menunggu foto dari kamera tong: pindah ke hasil verifikasi begitu aktivitas tercatat ---
+    (function () {
+        const kartu = document.getElementById('kartu-sesi');
+        if (!kartu) return;
+        const url = kartu.dataset.urlStatus;
+        const teksTunggu = document.getElementById('teks-tunggu');
+        let pewaktu = null;
+
+        const berhenti = (pesan) => {
+            clearInterval(pewaktu);
+            if (pesan) teksTunggu.textContent = pesan;
+        };
+
+        async function periksa() {
+            try {
+                const r = await fetch(url, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                });
+                if ([401, 403, 404].includes(r.status)) { berhenti(); return; }
+                if (!r.ok) return;
+                const data = await r.json();
+
+                if (data.aktivitas) {
+                    berhenti('Foto diterima. Membuka hasil verifikasi…');
+                    location.assign(data.aktivitas.url);
+                } else if (data.status_sesi === 'Kedaluwarsa') {
+                    berhenti('Sesi berakhir tanpa foto. Pindai QR tong lagi untuk mencoba ulang.');
+                    setTimeout(() => location.reload(), 2500);
+                } else if (data.status_sesi !== 'Aktif') {
+                    berhenti();
+                    location.reload();
+                }
+            } catch (e) { /* jaringan putus: coba lagi di putaran berikutnya */ }
+        }
+
+        pewaktu = setInterval(periksa, 2000);
+        periksa();
     })();
 
     // --- Pemindai QR kamera (HP & laptop) ---

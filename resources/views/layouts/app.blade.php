@@ -39,6 +39,10 @@
         ['label' => 'Kelola Lokasi', 'ikon' => 'pin', 'url' => route('admin.lokasi.index'), 'pola' => 'admin/lokasi*', 'siap' => true],
         ['label' => 'Kelola Kategori', 'ikon' => 'sampah', 'url' => route('kategori.index'), 'pola' => 'kategori*', 'siap' => true],
     ];
+    // PBI-13: simulator kamera tong hanya untuk demo/pengujian, tidak tampil di production.
+    if (! app()->isProduction()) {
+        $menuAdmin[] = ['label' => 'Simulator Tong', 'ikon' => 'kamera', 'url' => route('admin.simulator-tong.index'), 'pola' => 'admin/simulator-tong*', 'siap' => true];
+    }
     $polos = trim($__env->yieldContent('polos')) !== '';
 @endphp
 <!DOCTYPE html>

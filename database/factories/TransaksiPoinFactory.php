@@ -17,7 +17,7 @@ class TransaksiPoinFactory extends Factory
             'id_pengguna' => Pengguna::factory(),
             'id_aktivitas' => null,
             'tanggal' => now(),
-            'jenis' => 'Perolehan',
+            'jenis' => 'Masuk',
             'jumlah_poin' => 10,
             'keterangan' => null,
         ];
