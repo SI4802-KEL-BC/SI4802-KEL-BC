@@ -235,6 +235,10 @@ class LokasiCrudTest extends TestCase
     {
         $titik = $this->titik();
 
+        $halaman = $this->get(route('admin.lokasi.index'))->assertOk()->getContent();
+        $polaFormToggle = '/<form[^>]*action="'.preg_quote(route('admin.lokasi.toggle', $titik), '/').'"[^>]*>.*?name="_token"/s';
+        $this->assertMatchesRegularExpression($polaFormToggle, $halaman);
+
         $this->post(route('admin.lokasi.toggle', $titik))->assertRedirect();
         $this->assertSame('nonaktif', $titik->fresh()->status);
         $this->assertDatabaseHas('lokasi_tempat_sampah', ['id_lokasi' => $titik->id_lokasi]);
