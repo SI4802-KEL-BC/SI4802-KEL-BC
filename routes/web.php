@@ -20,6 +20,7 @@ Route::view('/', 'home')->name('home');
 
 Route::get('/panduan', [PanduanPemilahanController::class, 'index'])->name('panduan.index');
 Route::get('/panduan/kategori/{id}', [PanduanPemilahanController::class, 'showKategori'])->name('panduan.kategori');
+Route::get('/panduan/jenis/{id}', [PanduanPemilahanController::class, 'showJenis'])->whereNumber('id')->name('panduan.jenis');
 Route::get('/panduan/{slug}', [PanduanPemilahanController::class, 'show'])->name('panduan.show');
 
 // Masuk dan keluar akun (tabel pengguna: email_kampus + kata_sandi).
