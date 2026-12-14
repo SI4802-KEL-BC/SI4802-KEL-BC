@@ -14,10 +14,12 @@
     if ($penggunaNav) {
         $tautanNav[] = ['Pindai QR', route('pindai.index'), 'pindai*'];
         $tautanNav[] = ['Aktivitas Saya', route('aktivitas.index'), 'aktivitas*'];
+        $tautanNav[] = ['Riwayat Poin', route('poin.index'), 'poin*'];
         $tautanNav[] = ['Profil', route('profil.show'), 'profile*'];
     }
     if ($adminNav) {
         $tautanNav[] = ['Verifikasi', route('admin.verifikasi.index'), 'admin/verifikasi*'];
+        $tautanNav[] = ['Aturan Reward Point', route('admin.aturan-reward.index'), 'admin/aturan-reward*'];
         $tautanNav[] = ['Kelola Jadwal', route('admin.schedules.index'), 'admin/jadwal-pengangkutan*'];
         $tautanNav[] = ['Kelola Lokasi', route('admin.lokasi.index'), 'admin/lokasi*'];
         $tautanNav[] = ['Kelola Kategori', route('kategori.index'), 'kategori*'];

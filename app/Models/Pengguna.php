@@ -9,7 +9,9 @@ use Illuminate\Notifications\Notifiable;
 
 class Pengguna extends Authenticatable
 {
+    /** @use HasFactory<PenggunaFactory> */
     use HasFactory;
+
     use Notifiable;
 
     protected $table = 'pengguna';

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AturanRewardController;
 use App\Http\Controllers\Admin\LokasiController;
 use App\Http\Controllers\Admin\QrTongController;
 use App\Http\Controllers\Admin\SchedulePageController;
@@ -10,13 +11,16 @@ use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\PanduanPemilahanController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PindaiController;
+use App\Http\Controllers\PetaController;
 use App\Http\Controllers\PublicScheduleController;
+use App\Http\Controllers\RiwayatPoinController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
 
 Route::get('/panduan', [PanduanPemilahanController::class, 'index'])->name('panduan.index');
 Route::get('/panduan/kategori/{id}', [PanduanPemilahanController::class, 'showKategori'])->name('panduan.kategori');
+Route::get('/panduan/jenis/{id}', [PanduanPemilahanController::class, 'showJenis'])->whereNumber('id')->name('panduan.jenis');
 Route::get('/panduan/{slug}', [PanduanPemilahanController::class, 'show'])->name('panduan.show');
 
 // Masuk dan keluar akun (tabel pengguna: email_kampus + kata_sandi).
@@ -31,6 +35,11 @@ Route::post('/logout', [AuthController::class, 'keluar'])->middleware('auth')->n
 
 // PBI-13: halaman pengguna (wajib login).
 Route::middleware('auth')->group(function () {
+    // PBI-11 & PBI-12: peta lokasi dan detail titik tempat sampah untuk pengguna yang sudah login.
+    Route::get('/peta', [PetaController::class, 'index'])->name('peta.index');
+    Route::get('/peta/data', [PetaController::class, 'data'])->name('peta.data');
+    Route::get('/peta/{lokasi}', [PetaController::class, 'show'])->whereNumber('lokasi')->name('peta.show');
+
     // Pengguna memindai QR yang tertempel di tong sampah (URL tetap per tong).
     Route::get('/pindai', [PindaiController::class, 'index'])->name('pindai.index');
     Route::post('/pindai', [PindaiController::class, 'simpan'])->name('pindai.simpan');
@@ -42,6 +51,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/aktivitas/{aktivitas}/status', [AktivitasController::class, 'status'])->name('aktivitas.status');
     Route::patch('/aktivitas/{aktivitas}/catatan', [AktivitasController::class, 'ubahCatatan'])->name('aktivitas.catatan');
     Route::delete('/aktivitas/{aktivitas}', [AktivitasController::class, 'destroy'])->name('aktivitas.destroy');
+    // PBI-18: riwayat transaksi reward point milik pengguna yang sedang login.
+    Route::get('/poin', [RiwayatPoinController::class, 'index'])->name('poin.index');
 });
 
 // PBI-13: QR tong sampah untuk dicetak (hanya Admin).
@@ -52,6 +63,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin/verifikasi')->name('adm
     Route::get('/', [VerifikasiController::class, 'index'])->name('index');
     Route::get('/{aktivitas}', [VerifikasiController::class, 'show'])->name('show');
     Route::post('/{aktivitas}', [VerifikasiController::class, 'proses'])->name('proses');
+});
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin/aturan-reward')->name('admin.aturan-reward.')->group(function () {
+    Route::get('/', [AturanRewardController::class, 'index'])->name('index');
+    Route::post('/', [AturanRewardController::class, 'store'])->name('store');
+    Route::put('/{aturan}', [AturanRewardController::class, 'update'])->name('update');
+    Route::patch('/{aturan}/status', [AturanRewardController::class, 'toggle'])->name('toggle');
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin/lokasi')->name('admin.lokasi.')->group(function () {
