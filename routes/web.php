@@ -13,7 +13,7 @@ use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PindaiController;
 use App\Http\Controllers\PetaController;
 use App\Http\Controllers\PublicScheduleController;
-use App\Http\Controllers\RiwayatPoinController;
+use App\Http\Controllers\PoinController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
@@ -51,8 +51,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/aktivitas/{aktivitas}/status', [AktivitasController::class, 'status'])->name('aktivitas.status');
     Route::patch('/aktivitas/{aktivitas}/catatan', [AktivitasController::class, 'ubahCatatan'])->name('aktivitas.catatan');
     Route::delete('/aktivitas/{aktivitas}', [AktivitasController::class, 'destroy'])->name('aktivitas.destroy');
-    // PBI-18: riwayat transaksi reward point milik pengguna yang sedang login.
-    Route::get('/poin', [RiwayatPoinController::class, 'index'])->name('poin.index');
+    // PBI-17: saldo dan ringkasan reward point milik sendiri.
+    Route::get('/poin', [PoinController::class, 'index'])->name('poin.index');
 });
 
 // PBI-13: QR tong sampah untuk dicetak (hanya Admin).
