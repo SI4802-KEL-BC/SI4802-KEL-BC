@@ -99,7 +99,7 @@ class PilahkuDemoSeeder extends Seeder
             'id_pengguna' => $user->id_pengguna,
             'id_aktivitas' => $a3->id_aktivitas,
             'tanggal' => $a3->tanggal_waktu,
-            'jenis' => 'Masuk',
+            'jenis' => 'Perolehan',
             'jumlah_poin' => 10,
             'keterangan' => 'Poin aktivitas pemilahan #'.$a3->id_aktivitas,
         ]);

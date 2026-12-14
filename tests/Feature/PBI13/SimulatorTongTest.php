@@ -88,7 +88,7 @@ class SimulatorTongTest extends TestCase
 
         $transaksi = TransaksiPoin::sole();
         $this->assertSame(10, (int) $transaksi->jumlah_poin);
-        $this->assertSame('Masuk', $transaksi->jenis);
+        $this->assertSame('Perolehan', $transaksi->jenis);
         $this->assertSame($this->aturan->id_aturan, (int) $transaksi->id_aturan);
 
         // Hasil tampil di halaman simulator setelah redirect.

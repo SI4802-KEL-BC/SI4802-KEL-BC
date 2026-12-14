@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 /**
  * PBI-13 · Poin saat aktivitas Terverifikasi memakai aturan reward PBI-16 sesuai dokumen:
- * hanya aturan Aktif, jenis Penambahan, berlaku_mulai sudah tiba; dicatat "Masuk" beserta id_aturan.
+ * hanya aturan Aktif, jenis Penambahan, berlaku_mulai sudah tiba; dicatat "Perolehan" beserta id_aturan.
  */
 class PointServiceTest extends TestCase
 {
@@ -50,7 +50,7 @@ class PointServiceTest extends TestCase
         return app(PointService::class)->berikanPoin($aktivitas);
     }
 
-    public function test_poin_dicatat_sebagai_masuk_beserta_id_aturan(): void
+    public function test_poin_dicatat_sebagai_perolehan_beserta_id_aturan(): void
     {
         $aturan = $this->aturan();
         $aktivitas = $this->aktivitas();
@@ -58,7 +58,7 @@ class PointServiceTest extends TestCase
         $this->assertSame(10, $this->poin($aktivitas));
 
         $transaksi = TransaksiPoin::sole();
-        $this->assertSame('Masuk', $transaksi->jenis);
+        $this->assertSame('Perolehan', $transaksi->jenis);
         $this->assertSame($aturan->id_aturan, (int) $transaksi->id_aturan);
         $this->assertSame($aktivitas->id_aktivitas, (int) $transaksi->id_aktivitas);
         $this->assertSame(10, (int) $aktivitas->fresh()->poin_diperoleh);

@@ -1,21 +1,13 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $panduan?->judul ?? 'Panduan tidak ditemukan' }} - PilahKu</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="min-h-screen bg-[#f7faf7] text-slate-800">
-@include('partials.nav-global')
-    <header class="border-b border-emerald-100 bg-white">
-        <nav class="mx-auto flex max-w-4xl items-center justify-between px-6 py-4" aria-label="Navigasi utama">
-            <a href="{{ route('home') }}" class="text-xl font-extrabold tracking-tight text-emerald-700">PilahKu</a>
-            <a href="{{ route('panduan.index') }}" class="text-sm font-semibold text-slate-600 hover:text-emerald-700">Semua Panduan</a>
-        </nav>
-    </header>
+@extends('layouts.app')
 
-    <main class="mx-auto max-w-4xl px-6 py-10 md:py-14">
+@section('judul')
+{{ $panduan?->judul ?? 'Panduan tidak ditemukan' }} - PilahKu
+@endsection
+@section('halaman', 'Panduan Pemilahan')
+@section('lebar', 'max-w-4xl')
+
+@section('isi')
+<div>
         <a href="{{ route('panduan.index') }}" class="text-sm font-bold text-emerald-700 hover:text-emerald-900">&larr; Kembali ke daftar</a>
 
         @if ($databaseError)
@@ -44,6 +36,5 @@
                 </section>
             </article>
         @endif
-    </main>
-</body>
-</html>
+    </div>
+@endsection

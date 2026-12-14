@@ -87,7 +87,7 @@
                     <h2 id="transaksi-terbaru-heading" class="text-base font-semibold text-[#0B2E1D]">Transaksi terbaru</h2>
                     <p class="mt-0.5 text-xs text-[#6B7A72]">Empat transaksi poin terakhir</p>
                 </div>
-                <a href="{{ url('/transaksi') }}" class="text-xs font-semibold text-[#15803D] hover:underline">Lihat semua riwayat</a>
+                <a href="{{ route('poin.riwayat') }}" class="text-xs font-semibold text-[#15803D] hover:underline">Lihat semua riwayat</a>
             </div>
             @forelse ($transaksiTerbaru as $transaksi)
                 @php
@@ -115,7 +115,7 @@
                 </div>
             @endforelse
             <div class="border-t border-[#EEF2F0] px-5 py-4">
-                <a href="{{ url('/transaksi') }}" class="inline-flex h-10 items-center justify-center rounded-lg bg-[#16A34A] px-4 text-sm font-semibold text-white hover:bg-[#15803D]">Riwayat Transaksi</a>
+                <a href="{{ route('poin.riwayat') }}" class="inline-flex h-10 items-center justify-center rounded-lg bg-[#16A34A] px-4 text-sm font-semibold text-white hover:bg-[#15803D]">Riwayat Transaksi</a>
             </div>
         </section>
 

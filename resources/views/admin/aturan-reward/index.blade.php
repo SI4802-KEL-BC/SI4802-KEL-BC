@@ -22,9 +22,7 @@
     <a href="{{ route('admin.aturan-reward.index', ['tambah' => 1]) }}" class="inline-flex h-11 items-center gap-2 rounded-xl bg-[#16A34A] px-5 text-sm font-semibold text-white hover:bg-[#15803D]">＋ Tambah Aturan</a>
 </div>
 
-@if (session('status'))
-    <div class="mt-5 rounded-xl border border-[#86EFAC] bg-[#E8F7EE] px-5 py-3 text-sm font-medium text-[#15803D]">{{ session('status') }}</div>
-@endif
+{{-- Notifikasi berhasil ditampilkan layout utama (hilang sendiri setelah 5 detik). --}}
 <div class="mt-6 flex items-start gap-3 rounded-xl border border-[#86EFAC] bg-[#E8F7EE] px-5 py-4 text-sm">
     <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#16A34A] font-bold text-white">i</span>
     <div><p class="font-semibold text-[#15803D]">Aturan hanya berlaku untuk aktivitas terverifikasi</p><p class="mt-0.5">Perubahan nilai poin berlaku untuk aktivitas berikutnya dan tidak mengubah transaksi yang sudah tercatat.</p></div>

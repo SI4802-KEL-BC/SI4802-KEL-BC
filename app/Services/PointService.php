@@ -15,11 +15,11 @@ use Illuminate\Database\Eloquent\Builder;
  *  - aturan khusus kategori aktivitas didahulukan; bila tidak ada, aturan lintas kategori (id_kategori kosong);
  *  - bila ada beberapa yang cocok, ambil yang berlaku paling baru.
  * Poin = nilai × jumlah (satuan "flat" = nilai saja), dibatasi batas_per_hari untuk aturan itu per pengguna per hari.
- * Transaksi dicatat sebagai jenis "Masuk" beserta id_aturan (design tabel transaksi_poin).
+ * Transaksi dicatat sebagai jenis "Perolehan" beserta id_aturan, sama dengan yang dibaca PBI-2, PBI-17, dan PBI-18.
  */
 class PointService
 {
-    public const JENIS_MASUK = 'Masuk';
+    public const JENIS_PEROLEHAN = TransaksiPoin::PEROLEHAN;
 
     /** Hitung & catat poin; mengembalikan jumlah poin yang diberikan (0 bila tak ada aturan yang berlaku). */
     public function berikanPoin(AktivitasPemilahan $aktivitas): int
@@ -33,7 +33,7 @@ class PointService
                 'id_aktivitas' => $aktivitas->id_aktivitas,
                 'id_aturan' => $aturan->id_aturan,
                 'tanggal' => now(),
-                'jenis' => self::JENIS_MASUK,
+                'jenis' => self::JENIS_PEROLEHAN,
                 'jumlah_poin' => $poin,
                 'keterangan' => 'Poin aktivitas pemilahan #'.$aktivitas->id_aktivitas.' ('.$aturan->kode_aturan.')',
             ]);
@@ -72,7 +72,7 @@ class PointService
         if ($aturan->batas_per_hari !== null) {
             $sudahHariIni = (int) TransaksiPoin::where('id_pengguna', $aktivitas->id_pengguna)
                 ->where('id_aturan', $aturan->id_aturan)
-                ->where('jenis', self::JENIS_MASUK)
+                ->where('jenis', self::JENIS_PEROLEHAN)
                 ->whereDate('tanggal', now()->toDateString())
                 ->sum('jumlah_poin');
 
