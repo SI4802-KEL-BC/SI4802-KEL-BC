@@ -16,6 +16,7 @@ use App\Http\Controllers\PetaController;
 use App\Http\Controllers\PindaiController;
 use App\Http\Controllers\PoinController;
 use App\Http\Controllers\PublicScheduleController;
+use App\Http\Controllers\RiwayatPoinController;
 use App\Http\Middleware\HanyaSelainProduksi;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +49,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/pindai', [PindaiController::class, 'simpan'])->name('pindai.simpan');
     // Halaman Pindai menunggu foto dari kamera tong, lalu pindah ke detail aktivitas.
     Route::get('/pindai/sesi/{sesi}/status', [PindaiController::class, 'statusSesi'])->whereNumber('sesi')->name('pindai.sesi.status');
+    // Foto sampah dari pengguna (kamera HP/laptop atau upload): pratinjau deteksi per frame, lalu kirim foto aktivitas.
+    Route::post('/pindai/deteksi', [PindaiController::class, 'deteksi'])->middleware('throttle:120,1')->name('pindai.deteksi');
+    Route::post('/pindai/foto', [PindaiController::class, 'foto'])->middleware('throttle:20,1')->name('pindai.foto');
     Route::get('/pindai/{kode}', [PindaiController::class, 'mulai'])->where('kode', '[A-Za-z0-9_-]+')->name('pindai.mulai');
     // PBI-14: riwayat aktivitas milik sendiri.
     Route::get('/aktivitas', [AktivitasController::class, 'index'])->name('aktivitas.index');
@@ -58,6 +62,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/aktivitas/{aktivitas}', [AktivitasController::class, 'destroy'])->name('aktivitas.destroy');
     // PBI-17: saldo dan ringkasan reward point milik sendiri.
     Route::get('/poin', [PoinController::class, 'index'])->name('poin.index');
+    // PBI-18: semua transaksi reward point (filter tanggal & jenis), ditautkan dari halaman saldo.
+    Route::get('/transaksi', [RiwayatPoinController::class, 'index'])->name('poin.riwayat');
 });
 
 // PBI-13: QR tong sampah untuk dicetak (hanya Admin).

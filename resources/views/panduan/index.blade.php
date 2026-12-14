@@ -1,25 +1,11 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panduan Pemilahan Sampah - PilahKu</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-</head>
-<body class="min-h-screen bg-[#f4f8f5] text-slate-800">
-@include('partials.nav-global')
-<div class="min-h-screen lg:flex">
-    <aside class="bg-[#0e422e] text-white lg:fixed lg:inset-y-0 lg:flex lg:w-56 lg:flex-col">
-        <a href="{{ route('home') }}" class="block border-b border-white/10 px-6 py-5 text-xl font-extrabold tracking-tight">PilahKu</a>
-        <nav class="flex gap-2 overflow-x-auto px-3 py-4 lg:flex-1 lg:flex-col" aria-label="Navigasi utama">
-            <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-sm text-emerald-100 hover:bg-white/10"><span aria-hidden="true">&#8962;</span> Beranda</a>
-            <a href="{{ route('panduan.index') }}" aria-current="page" class="flex shrink-0 items-center gap-3 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-300" aria-hidden="true"></span> Panduan Pemilahan</a>
-        </nav>
-        <p class="hidden px-6 pb-6 text-xs leading-5 text-emerald-100/70 lg:block">Pilah dengan benar, mulai dari rumah.</p>
-    </aside>
+@extends('layouts.app')
 
-    <main class="min-w-0 flex-1 px-5 py-7 sm:px-8 lg:ml-56 lg:px-10 lg:py-8" x-data="panduanPage()">
+@section('judul', 'Panduan Pemilahan Sampah - PilahKu')
+@section('halaman', 'Panduan Pemilahan')
+@section('lebar', 'max-w-7xl')
+
+@section('isi')
+<div x-data="panduanPage()">
         <div class="mb-7 flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <p class="text-sm font-semibold text-emerald-700">Panduan Pemilahan</p>
@@ -169,9 +155,10 @@
                 <p class="mt-4 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">Periksa label pada tempat sampah di lokasi karena kode warna dapat berbeda.</p>
             </article>
         </section>
-    </main>
-</div>
+    </div>
+@endsection
 
+@push('skrip')
 <script>
 function panduanPage() {
     return {
@@ -193,5 +180,5 @@ function panduanPage() {
     };
 }
 </script>
-</body>
-</html>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+@endpush

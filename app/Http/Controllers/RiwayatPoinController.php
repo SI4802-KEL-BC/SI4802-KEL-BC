@@ -27,10 +27,13 @@ class RiwayatPoinController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $poinDiperoleh = (clone $transaksiPengguna)->where('jenis', 'Perolehan')->sum('jumlah_poin');
-        $poinDigunakan = (clone $transaksiPengguna)->where('jenis', '!=', 'Perolehan')->sum('jumlah_poin');
+        $poinDiperoleh = (int) (clone $transaksiPengguna)->where('jenis', TransaksiPoin::PEROLEHAN)->sum('jumlah_poin');
+        // Transaksi keluar bisa tersimpan positif atau negatif (PBI-17 memakai negatif): pakai nilai mutlaknya.
+        $poinDigunakan = (int) (clone $transaksiPengguna)->where('jenis', '!=', TransaksiPoin::PEROLEHAN)
+            ->selectRaw('COALESCE(SUM(ABS(jumlah_poin)), 0) AS total')
+            ->value('total');
 
-        return view('poin.index', [
+        return view('poin.riwayat', [
             'transaksi' => $transaksi,
             'filter' => $filter,
             'jenisTransaksi' => (clone $transaksiPengguna)->select('jenis')->distinct()->orderBy('jenis')->pluck('jenis'),

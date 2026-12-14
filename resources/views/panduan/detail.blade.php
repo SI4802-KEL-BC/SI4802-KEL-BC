@@ -1,15 +1,13 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $kategori?->nama_kategori ?? 'Detail kategori' }} - Panduan PilahKu</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="min-h-screen bg-[#f3f7f4] text-[#173b2d]">
-@include('partials.nav-global')
+@extends('layouts.app')
 
-<main class="mx-auto max-w-7xl px-5 py-6 sm:px-8 lg:px-10">
+@section('judul')
+{{ $kategori?->nama_kategori ?? 'Detail kategori' }} - Panduan PilahKu
+@endsection
+@section('halaman', 'Panduan Pemilahan')
+@section('lebar', 'max-w-7xl')
+
+@section('isi')
+<div>
     <nav class="mb-6 flex flex-wrap items-center gap-2 text-sm text-slate-500" aria-label="Breadcrumb">
         <a href="{{ route('panduan.index') }}" class="hover:text-emerald-700">Panduan Pemilahan</a>
         <span aria-hidden="true">/</span>
@@ -139,6 +137,5 @@
             </aside>
         </div>
     @endif
-</main>
-</body>
-</html>
+</div>
+@endsection

@@ -44,7 +44,7 @@
             <p class="mt-1.5 text-sm text-pk-teks-2">Gunakan email kampus untuk melanjutkan.</p>
 
             @if (session('status'))
-                <p role="status" class="mt-6 rounded-xl bg-pk-kuning-bg px-3.5 py-2.5 text-sm font-medium text-pk-kuning">{{ session('status') }}</p>
+                <p role="status" data-notifikasi class="mt-6 rounded-xl bg-pk-kuning-bg px-3.5 py-2.5 text-sm font-medium text-pk-kuning">{{ session('status') }}</p>
             @endif
 
             <form id="form-login" method="post" action="{{ route('login.masuk') }}" novalidate class="mt-8 space-y-5">

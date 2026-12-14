@@ -7,10 +7,25 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** STUB PBI-13: hapus saat model transaksi_poin (PBI-17/18) masuk main. */
+/**
+ * Transaksi reward point (PBI-13 mencatat, PBI-2/17/18 menampilkan).
+ * jenis "Perolehan" menambah saldo; jenis lain (Penukaran, Pengurangan, Koreksi) mengurangi saldo.
+ * Transaksi keluar boleh tersimpan positif maupun negatif: saldo selalu memakai nilai mutlaknya.
+ */
 class TransaksiPoin extends Model
 {
     use HasFactory;
+
+    public const PEROLEHAN = 'Perolehan';
+
+    /** Ekspresi SQL saldo, dipakai bersama halaman Profil (PBI-2), Saldo (PBI-17), dan Riwayat Poin (PBI-18). */
+    public const SQL_SALDO = "COALESCE(SUM(CASE WHEN jenis = 'Perolehan' THEN jumlah_poin ELSE -ABS(jumlah_poin) END), 0)";
+
+    /** Saldo poin seorang pengguna. */
+    public static function saldo(int|string $idPengguna): int
+    {
+        return (int) static::query()->where('id_pengguna', $idPengguna)->selectRaw(self::SQL_SALDO.' AS saldo')->value('saldo');
+    }
 
     protected $table = 'transaksi_poin';
 

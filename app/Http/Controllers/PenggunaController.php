@@ -27,10 +27,8 @@ class PenggunaController extends Controller
         try {
             $user = Pengguna::query()->findOrFail($user->getKey());
             $ringkasan = AktivitasPemilahan::ringkasan($user);
-            $saldoPoin = (int) TransaksiPoin::query()
-                ->where('id_pengguna', $user->getKey())
-                ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'Perolehan' THEN jumlah_poin WHEN jenis IN ('Penukaran', 'Pengurangan') THEN -jumlah_poin ELSE 0 END), 0) AS saldo")
-                ->value('saldo');
+            // Rumus saldo yang sama dengan halaman Saldo (PBI-17) dan Riwayat Poin (PBI-18).
+            $saldoPoin = TransaksiPoin::saldo($user->getKey());
 
             return view('profil.show', [
                 'user' => $user,

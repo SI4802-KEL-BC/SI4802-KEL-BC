@@ -184,9 +184,11 @@ class KategoriCrudTest extends TestCase
 
         $this->get(route('kategori.index'))
             ->assertOk()
-            ->assertSee("confirm('Nonaktifkan kategori ini?')", false);
+            // Dialog konfirmasi berupa modal di halaman (bukan confirm() bawaan browser).
+            ->assertSee('Apakah kamu yakin ingin menonaktifkan kategori ini?')
+            ->assertSee('Ya, Nonaktifkan');
 
-        // POST toggle mewakili aksi admin setelah menyetujui dialog konfirmasi browser.
+        // POST toggle mewakili aksi admin setelah menekan "Ya, Nonaktifkan" di modal konfirmasi.
         $this->post(route('kategori.toggle', $kategori))
             ->assertRedirect()
             ->assertSessionHas('status', 'Status kategori berhasil diperbarui.');

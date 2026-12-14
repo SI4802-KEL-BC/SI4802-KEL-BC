@@ -11,11 +11,17 @@ class FotoRequest extends FormRequest
         return true; // akses dijaga middleware device.token
     }
 
+    /** Aturan file foto aktivitas, dipakai juga oleh unggahan pengguna (FotoPenggunaRequest). */
+    public static function aturanFoto(): array
+    {
+        return ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'];
+    }
+
     public function rules(): array
     {
         return [
             'kode_perangkat' => ['required', 'string', 'max:30'],
-            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'foto' => self::aturanFoto(),
         ];
     }
 }

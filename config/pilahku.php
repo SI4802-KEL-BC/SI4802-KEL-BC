@@ -24,6 +24,14 @@ return [
         explode(',', (string) env('PILAHKU_DEVICE_TOKENS', 'dev-token-local'))
     ))),
 
+    // Model identifikasi gambar (tahap 1). driver: mock (hasil tetap, bawaan) atau http (ml-service YOLO).
+    // http: POST {url}/identifikasi (field "foto") => {"label", "skor"}. Bila ml-service mati => Ragu.
+    'ai' => [
+        'driver' => env('PILAHKU_AI_DRIVER', 'mock'),
+        'url' => env('PILAHKU_AI_URL', 'http://127.0.0.1:8001'),
+        'timeout' => (int) env('PILAHKU_AI_TIMEOUT', 10),
+    ],
+
     // Hasil tetap MockVerifikasiOtomatisService (simulasi model klasifikasi di development).
     'mock' => [
         'label' => env('PILAHKU_MOCK_LABEL', 'plastic'),
@@ -31,6 +39,7 @@ return [
     ],
 
     // Pemetaan label model identifikasi => nama_kategori di tabel kategori_sampah.
+    // Label yang tidak ada di sini (mis. "lainnya" atau "tidak_dikenal") => Ragu (antrean Admin).
     'label_kategori' => [
         'plastic' => 'Plastik',
         'paper' => 'Kertas',

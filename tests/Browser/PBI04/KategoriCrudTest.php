@@ -125,9 +125,10 @@ class KategoriCrudTest extends DuskTestCase
                 ->with('tbody tr:nth-child(1)', function (Browser $row) {
                     $row->press('Nonaktifkan');
                 })
-                ->waitForDialog()
+                // Konfirmasi memakai modal di halaman, bukan dialog bawaan browser.
+                ->waitForText('Apakah kamu yakin ingin menonaktifkan kategori ini?')
                 ->pause($this->jeda())
-                ->acceptDialog()
+                ->press('Ya, Nonaktifkan')
                 ->waitForText('Status kategori berhasil diperbarui.')
                 ->pause($this->jeda())
                 ->assertSee('Nonaktif');

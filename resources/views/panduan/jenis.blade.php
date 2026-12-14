@@ -1,20 +1,13 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $jenis->nama_jenis }} - Panduan PilahKu</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="min-h-screen bg-[#f4f8f5] text-slate-800">
-@include('partials.nav-global')
-    <header class="bg-[#0e422e] text-white">
-        <nav class="mx-auto flex max-w-4xl items-center justify-between px-6 py-5" aria-label="Navigasi utama">
-            <a href="{{ route('home') }}" class="text-xl font-extrabold tracking-tight">PilahKu</a>
-            <a href="{{ route('panduan.index') }}" class="text-sm font-semibold text-emerald-100 hover:text-white">Semua Panduan</a>
-        </nav>
-    </header>
-    <main class="mx-auto max-w-4xl px-5 py-8 sm:px-8 sm:py-12">
+@extends('layouts.app')
+
+@section('judul')
+{{ $jenis->nama_jenis }} - Panduan PilahKu
+@endsection
+@section('halaman', 'Panduan Pemilahan')
+@section('lebar', 'max-w-4xl')
+
+@section('isi')
+<div>
         <a href="{{ route('panduan.index', ['keyword' => $jenis->nama_jenis]) }}" class="text-sm font-bold text-emerald-700 hover:text-emerald-900">&larr; Kembali ke hasil pencarian</a>
         <article class="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
             <div class="bg-emerald-700 px-7 py-8 text-white sm:px-10 sm:py-10">
@@ -45,6 +38,5 @@
                 @endif
             </div>
         </article>
-    </main>
-</body>
-</html>
+    </div>
+@endsection
