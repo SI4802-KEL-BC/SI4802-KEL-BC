@@ -23,6 +23,7 @@
     karakteristik: '',
     cara_penanganan: '',
     detailKategori: null,
+    konfirmasiNonaktifkan: null,
 
     resetForm() {
         this.isEdit = false;
@@ -50,7 +51,8 @@
 
     {{-- Notifikasi Flash Message --}}
     @if (session('status'))
-        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs font-semibold text-emerald-800 shadow-sm">
+        <div x-data="{ tampil: true }" x-show="tampil" x-init="setTimeout(() => tampil = false, 5000)" x-transition.opacity
+             class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs font-semibold text-emerald-800 shadow-sm">
             {{ session('status') }}
         </div>
     @endif
@@ -128,12 +130,17 @@
                                     <button type="button" @click="editKategori(JSON.parse($event.currentTarget.dataset.kategori))" data-kategori="{{ $k->toJson() }}" class="text-xs font-semibold text-slate-700 hover:text-emerald-700">
                                         Edit
                                     </button>
-                                    <form method="POST" action="{{ route('kategori.toggle', $k->id_kategori) }}" class="inline" data-action="{{ $k->status === 'aktif' ? 'deactivate' : 'activate' }}"
-                                          onsubmit="return this.dataset.action !== 'deactivate' || confirm('Nonaktifkan kategori ini?')">
+                                    <form method="POST" action="{{ route('kategori.toggle', $k->id_kategori) }}" class="inline">
                                         @csrf
-                                        <button type="submit" class="text-xs font-semibold {{ $k->status === 'aktif' ? 'text-rose-600 hover:text-rose-700' : 'text-emerald-600 hover:text-emerald-700' }}">
-                                            {{ $k->status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' }}
-                                        </button>
+                                        @if ($k->status === 'aktif')
+                                            <button type="button" @click="konfirmasiNonaktifkan = $event.currentTarget.closest('form')" class="text-xs font-semibold text-rose-600 hover:text-rose-700">
+                                                Nonaktifkan
+                                            </button>
+                                        @else
+                                            <button type="submit" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+                                                Aktifkan
+                                            </button>
+                                        @endif
                                     </form>
                                 </td>
                             </tr>
@@ -237,6 +244,19 @@
                 <div><dt class="font-semibold text-slate-600">Cara Penanganan</dt><dd class="mt-1 whitespace-pre-line text-slate-800" x-text="detailKategori?.cara_penanganan || '-'"></dd></div>
                 <div><dt class="font-semibold text-slate-600">Status</dt><dd class="mt-1 text-slate-800" x-text="detailKategori?.status"></dd></div>
             </dl>
+        </div>
+    </div>
+
+    <div x-cloak x-show="konfirmasiNonaktifkan" @keydown.escape.window="konfirmasiNonaktifkan = null"
+         class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4"
+         role="dialog" aria-modal="true" aria-labelledby="konfirmasiNonaktifkanTitle">
+        <div @click.outside="konfirmasiNonaktifkan = null" class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 id="konfirmasiNonaktifkanTitle" class="text-lg font-bold text-slate-900">Nonaktifkan Kategori</h2>
+            <p class="mt-2 text-sm text-slate-600">Apakah kamu yakin ingin menonaktifkan kategori ini?</p>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" @click="konfirmasiNonaktifkan = null" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+                <button type="button" @click="konfirmasiNonaktifkan.requestSubmit(); konfirmasiNonaktifkan = null" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Ya, Nonaktifkan</button>
+            </div>
         </div>
     </div>
 
