@@ -44,7 +44,7 @@ class PublicScheduleTest extends TestCase
             'berlaku_sampai' => '2026-11-06',
         ]);
 
-        $this->get('/jadwal-pengangkutan')
+        $this->get('/jadwal-pengangkutan?tanggal=2026-11-07&lokasi='.$location->id_lokasi)
             ->assertOk()
             ->assertSee('Jadwal per Area')
             ->assertSee('Organik')
@@ -108,7 +108,7 @@ class PublicScheduleTest extends TestCase
         $this->schedule($this->category('Kategori nonaktif', 'nonaktif'), $activeLocation);
         $this->schedule($this->category('Lokasi nonaktif'), $inactiveLocation);
 
-        $this->get('/jadwal-pengangkutan')
+        $this->get('/jadwal-pengangkutan?lokasi='.$activeLocation->id_lokasi)
             ->assertOk()
             ->assertSee('Jadwal belum tersedia')
             ->assertDontSee('Kategori nonaktif')
@@ -125,11 +125,11 @@ class PublicScheduleTest extends TestCase
             'berlaku_mulai' => '2026-11-05',
         ]);
 
-        $this->get('/jadwal-pengangkutan?tanggal=2026-11-07')
+        $this->get('/jadwal-pengangkutan?tanggal=2026-11-07&lokasi='.$location->id_lokasi)
             ->assertOk()
             ->assertSee('Siklus');
 
-        $this->get('/jadwal-pengangkutan?tanggal=2026-11-06')
+        $this->get('/jadwal-pengangkutan?tanggal=2026-11-06&lokasi='.$location->id_lokasi)
             ->assertOk()
             ->assertSee('Jadwal belum tersedia')
             ->assertSee('Jadwal per Area — Jumat, 06 November');
@@ -137,13 +137,14 @@ class PublicScheduleTest extends TestCase
 
     public function test_page_calculates_haul_status_from_wib_time(): void
     {
-        $this->schedule($this->category(), $this->location('Parkiran TULT E1'), [
+        $location = $this->location('Parkiran TULT E1');
+        $this->schedule($this->category(), $location, [
             'pola' => 'sekali',
             'berlaku_mulai' => '2026-11-07',
             'jam_angkut' => '09:59:00',
         ]);
 
-        $this->get('/jadwal-pengangkutan?tanggal=2026-11-07')
+        $this->get('/jadwal-pengangkutan?tanggal=2026-11-07&lokasi='.$location->id_lokasi)
             ->assertOk()
             ->assertSee('Sudah diangkut');
     }
@@ -164,9 +165,10 @@ class PublicScheduleTest extends TestCase
 
     public function test_page_shows_reload_message_when_schedule_data_cannot_be_loaded(): void
     {
+        $location = $this->location('Kantin TULT A1');
         Schema::drop('jadwal_lokasi');
 
-        $this->get('/jadwal-pengangkutan')
+        $this->get('/jadwal-pengangkutan?lokasi='.$location->id_lokasi)
             ->assertStatus(500)
             ->assertSee('Jadwal belum dapat dimuat')
             ->assertSee('Muat ulang jadwal');
@@ -189,14 +191,15 @@ class PublicScheduleTest extends TestCase
 
     public function test_week_strip_shows_haul_times_for_the_current_week(): void
     {
-        $this->schedule($this->category(), $this->location('Kantin TULT A1'), [
+        $location = $this->location('Kantin TULT A1');
+        $this->schedule($this->category(), $location, [
             'pola' => 'mingguan',
             'hari' => 'sabtu',
             'berlaku_mulai' => '2026-11-01',
             'jam_angkut' => '16:00:00',
         ]);
 
-        $this->get('/jadwal-pengangkutan?tanggal=2026-11-14')
+        $this->get('/jadwal-pengangkutan?tanggal=2026-11-14&lokasi='.$location->id_lokasi)
             ->assertOk()
             ->assertSee('Angkut 16.00')
             ->assertSee('/jadwal-pengangkutan?tanggal=2026-11-01', false)

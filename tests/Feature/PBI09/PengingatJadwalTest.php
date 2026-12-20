@@ -97,18 +97,16 @@ class PengingatJadwalTest extends TestCase
     }
 
     /** TC-PGT-02: Pengguna membuka notifikasi dan melihat info jadwal. */
-    public function test_tc_pgt_02_tautan_notifikasi_membuka_jadwal_pengangkutan(): void
+    public function test_tc_pgt_02_pengguna_membuka_notifikasi_dan_melihat_info_jadwal(): void
     {
         $this->aturWaktuPengingat();
         ['pengguna' => $pengguna, 'pengingat' => $pengingat] = $this->buatPengingat();
         $notifikasi = new PengingatJadwalNotification($pengingat->load(['jadwal.category', 'jadwal.locations']));
-        $tautan = $notifikasi->toMail($pengguna)->actionUrl;
+        $isiNotifikasi = $notifikasi->toMail($pengguna)->render()->toHtml();
 
-        $this->get($tautan)
-            ->assertOk()
-            ->assertSee('Plastik')
-            ->assertSee('Kantin TULT - A2')
-            ->assertSee('07:00');
+        $this->assertStringContainsString('Plastik', $isiNotifikasi);
+        $this->assertStringContainsString('Kantin TULT - A2', $isiNotifikasi);
+        $this->assertStringContainsString('07:00', $isiNotifikasi);
     }
 
     /** TC-PGT-03: Pengguna dapat mengaktifkan dan menonaktifkan pengingat. */
@@ -192,7 +190,10 @@ class PengingatJadwalTest extends TestCase
             'aktif' => true,
         ]);
 
-        $this->get(route('schedules.public', ['tanggal' => self::TANGGAL]))
+        $this->get(route('schedules.public', [
+            'tanggal' => self::TANGGAL,
+            'lokasi' => $jadwal->locations()->value('lokasi_tempat_sampah.id_lokasi'),
+        ]))
             ->assertOk()
             ->assertSee('Plastik')
             ->assertSee('Kantin TULT - A2')

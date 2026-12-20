@@ -75,6 +75,55 @@ class StoreScheduleRequest extends FormRequest
             ) {
                 $validator->errors()->add('hari_ke', 'Hari ke tidak boleh melebihi interval siklus.');
             }
+
+            if ($this->input('pola') !== 'mingguan') {
+                return;
+            }
+
+            $weekdayNumbers = [
+                'senin' => 1,
+                'selasa' => 2,
+                'rabu' => 3,
+                'kamis' => 4,
+                'jumat' => 5,
+                'sabtu' => 6,
+                'minggu' => 7,
+            ];
+            $weekdayLabels = [
+                'senin' => 'Senin',
+                'selasa' => 'Selasa',
+                'rabu' => 'Rabu',
+                'kamis' => 'Kamis',
+                'jumat' => 'Jumat',
+                'sabtu' => 'Sabtu',
+                'minggu' => 'Minggu',
+            ];
+            $weekday = $this->input('hari');
+
+            if (! is_string($weekday) || ! isset($weekdayNumbers[$weekday])) {
+                return;
+            }
+
+            foreach ([
+                'berlaku_mulai' => 'Tanggal mulai berlaku',
+                'berlaku_sampai' => 'Tanggal akhir berlaku',
+            ] as $field => $label) {
+                $date = $this->input($field);
+
+                if (
+                    ! is_string($date)
+                    || $date === ''
+                    || $validator->errors()->has($field)
+                ) {
+                    continue;
+                }
+
+                $parsedDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+                if ($parsedDate !== false && (int) $parsedDate->format('N') !== $weekdayNumbers[$weekday]) {
+                    $validator->errors()->add($field, $label.' harus jatuh pada hari '.$weekdayLabels[$weekday].'.');
+                }
+            }
         });
     }
 
