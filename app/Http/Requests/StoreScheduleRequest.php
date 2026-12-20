@@ -76,7 +76,10 @@ class StoreScheduleRequest extends FormRequest
                 $validator->errors()->add('hari_ke', 'Hari ke tidak boleh melebihi interval siklus.');
             }
 
-            if ($this->input('pola') !== 'mingguan') {
+            if (
+                ! $this->routeIs('admin.schedules.store', 'admin.schedules.update')
+                || $this->input('pola') !== 'mingguan'
+            ) {
                 return;
             }
 

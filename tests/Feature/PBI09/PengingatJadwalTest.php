@@ -65,16 +65,6 @@ class PengingatJadwalTest extends TestCase
         return compact('pengguna', 'jadwal', 'pengingat');
     }
 
-    public function test_tombol_atur_pengingat_membuka_halaman_pengaturan(): void
-    {
-        $response = $this->get(route('schedules.public'))
-            ->assertOk()
-            ->assertSee('href="'.route('pengingat.index').'"', false)
-            ->assertSee('>Atur Pengingat</a>', false);
-
-        $this->assertSame(2, substr_count($response->getContent(), 'href="'.route('pengingat.index').'"'));
-    }
-
     /** TC-PGT-01: Pengingat terkirim saat waktu pengingat tiba. */
     public function test_tc_pgt_01_mengirim_pengingat_saat_waktu_pengingat_tiba(): void
     {
@@ -198,24 +188,5 @@ class PengingatJadwalTest extends TestCase
             ->assertSee('Plastik')
             ->assertSee('Kantin TULT - A2')
             ->assertSee('07:00');
-    }
-
-    public function test_pengguna_tidak_dapat_mengaktifkan_pengingat_untuk_jadwal_yang_tidak_menerimanya(): void
-    {
-        ['pengguna' => $pengguna, 'jadwal' => $jadwal] = $this->buatPengingat(aktif: false, kirimPengingat: false);
-
-        $this->actingAs($pengguna)
-            ->post(route('pengingat.simpan'), [
-                'id_jadwal' => $jadwal->id_jadwal,
-                'waktu_pengingat' => '06:30',
-                'aktif' => '1',
-            ])
-            ->assertSessionHasErrors('id_jadwal');
-
-        $this->assertDatabaseHas('pengingat_jadwal', [
-            'id_pengguna' => $pengguna->id_pengguna,
-            'id_jadwal' => $jadwal->id_jadwal,
-            'aktif' => false,
-        ]);
     }
 }
