@@ -122,6 +122,8 @@
                         @forelse ($schedules as $schedule)
                             @php
                                 $scheduleData = $schedule->only(['id_jadwal', 'id_kategori', 'pola', 'interval_hari', 'hari_ke', 'hari', 'berlaku_mulai', 'berlaku_sampai', 'jam_buang_mulai', 'jam_buang_selesai', 'jam_angkut', 'catatan', 'kirim_pengingat', 'semua_area']);
+                                $scheduleData['berlaku_mulai'] = $schedule->berlaku_mulai?->format('Y-m-d');
+                                $scheduleData['berlaku_sampai'] = $schedule->berlaku_sampai?->format('Y-m-d');
                                 $scheduleData['id_lokasi'] = $schedule->locations->pluck('id_lokasi')->all();
                             @endphp
                             <tr>
@@ -208,13 +210,13 @@
                         <div class="field"><label for="berlaku_sampai">Berlaku sampai</label><input id="berlaku_sampai" name="berlaku_sampai" type="date"></div>
                     </div>
                     <div class="field-grid">
-                        <div class="field"><label for="jam_buang_mulai">Buang mulai</label><input id="jam_buang_mulai" name="jam_buang_mulai" type="time" required></div>
-                        <div class="field"><label for="jam_buang_selesai">Buang selesai</label><input id="jam_buang_selesai" name="jam_buang_selesai" type="time" required></div>
+                        <div class="field"><label for="jam_buang_mulai">Buang mulai</label><input id="jam_buang_mulai" name="jam_buang_mulai" type="time" required>@error('jam_buang_mulai')<div class="error-text">{{ $message }}</div>@enderror</div>
+                        <div class="field"><label for="jam_buang_selesai">Buang selesai</label><input id="jam_buang_selesai" name="jam_buang_selesai" type="time" required>@error('jam_buang_selesai')<div class="error-text">{{ $message }}</div>@enderror</div>
                     </div>
-                    <div class="field"><label for="jam_angkut">Jam angkut</label><input id="jam_angkut" name="jam_angkut" type="time" required></div>
+                    <div class="field"><label for="jam_angkut">Jam angkut</label><input id="jam_angkut" name="jam_angkut" type="time" required>@error('jam_angkut')<div class="error-text">{{ $message }}</div>@enderror</div>
                     <div class="field"><label for="catatan">Catatan <span class="muted">(opsional)</span></label><textarea id="catatan" name="catatan" maxlength="255" placeholder="Maksimal 255 karakter"></textarea></div>
                     <label class="checkbox"><input type="checkbox" name="kirim_pengingat" value="1" id="kirim-pengingat" checked> Kirim pengingat ke pengguna</label>
-                    @foreach (['hari', 'interval_hari', 'hari_ke', 'berlaku_mulai', 'berlaku_sampai', 'jam_buang_mulai', 'jam_buang_selesai', 'jam_angkut', 'catatan'] as $field)
+                    @foreach (['hari', 'interval_hari', 'hari_ke', 'berlaku_mulai', 'berlaku_sampai', 'catatan'] as $field)
                         @error($field)<div class="error-text">{{ $message }}</div>@enderror
                     @endforeach
                     <div class="form-actions"><button type="button" class="secondary" id="cancel-form">Batal</button><button type="submit" class="primary">Simpan Jadwal</button></div>
@@ -278,7 +280,11 @@
     document.querySelectorAll('.edit-schedule').forEach((button) => {
         button.addEventListener('click', () => openForm(JSON.parse(button.dataset.schedule)));
     });
-    patternInputs.forEach((input) => input.addEventListener('change', () => updatePattern(input.value)));
+    patternInputs.forEach((input) => input.addEventListener('change', () => {
+        updatePattern(input.value);
+        document.getElementById('berlaku_mulai').setCustomValidity('');
+        document.getElementById('berlaku_sampai').setCustomValidity('');
+    }));
     document.getElementById('semua-area').addEventListener('change', (event) => {
         document.getElementById('location-field').classList.toggle('hidden', event.target.checked);
         document.getElementById('id_lokasi').setCustomValidity('');
@@ -290,8 +296,10 @@
         const start = document.getElementById('jam_buang_mulai').value;
         const end = document.getElementById('jam_buang_selesai').value;
         const haul = document.getElementById('jam_angkut').value;
-        const dateStart = document.getElementById('berlaku_mulai').value;
-        const dateEnd = document.getElementById('berlaku_sampai').value;
+        const dateStartInput = document.getElementById('berlaku_mulai');
+        const dateEndInput = document.getElementById('berlaku_sampai');
+        const dateStart = dateStartInput.value;
+        const dateEnd = dateEndInput.value;
         const locationSelect = document.getElementById('id_lokasi');
         if (!document.getElementById('semua-area').checked && ![...locationSelect.selectedOptions].length) {
             event.preventDefault();
@@ -300,11 +308,34 @@
             return;
         }
         locationSelect.setCustomValidity('');
+        const selectedWeekday = document.getElementById('hari').value;
+        const weekdayNumbers = { senin: 1, selasa: 2, rabu: 3, kamis: 4, jumat: 5, sabtu: 6, minggu: 0 };
+        if (form.querySelector('input[name="pola"]:checked').value === 'mingguan' && selectedWeekday) {
+            const expectedWeekday = weekdayNumbers[selectedWeekday];
+            if (dateStart && new Date(`${dateStart}T00:00:00`).getDay() !== expectedWeekday) {
+                event.preventDefault();
+                dateStartInput.setCustomValidity(`Tanggal harus ${document.getElementById('hari').selectedOptions[0].text}.`);
+                dateStartInput.reportValidity();
+                return;
+            }
+            if (dateEnd && new Date(`${dateEnd}T00:00:00`).getDay() !== expectedWeekday) {
+                event.preventDefault();
+                dateEndInput.setCustomValidity(`Tanggal harus ${document.getElementById('hari').selectedOptions[0].text}.`);
+                dateEndInput.reportValidity();
+                return;
+            }
+        }
         if (end <= start || haul < end || (dateEnd && dateEnd < dateStart)) {
             event.preventDefault();
             alert('Periksa kembali rentang jam buang, jam angkut, dan periode berlaku.');
         }
     });
+    for (const input of [document.getElementById('berlaku_mulai'), document.getElementById('berlaku_sampai'), document.getElementById('hari')]) {
+        input.addEventListener('change', () => {
+            document.getElementById('berlaku_mulai').setCustomValidity('');
+            document.getElementById('berlaku_sampai').setCustomValidity('');
+        });
+    }
     updatePattern('mingguan');
     @if ($errors->any())
         const editButton = [...document.querySelectorAll('.edit-schedule')].find((button) => {

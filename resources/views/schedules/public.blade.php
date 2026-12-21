@@ -45,6 +45,7 @@
 .pk-jadwal .filters{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:14px;margin:15px 0}
 .pk-jadwal .filter-field{display:flex;flex-direction:column;gap:6px;min-width:180px}
 .pk-jadwal .filter-field label{font-size:10px;color:#647168;font-weight:700}
+.pk-jadwal .filter-note{font-size:9px;color:#839087}
 .pk-jadwal .filter-field input,.pk-jadwal .filter-field select{border:1px solid #dce4de;border-radius:8px;padding:9px 10px;background:white;color:#26342b;font-size:12px;min-height:38px}
 .pk-jadwal .filter-actions{display:flex;gap:8px}
 .pk-jadwal .clear-link{font-size:12px;text-decoration:none;color:#607068;padding:10px}
@@ -156,13 +157,14 @@
 
         <form class="card filters" method="GET" action="{{ route('schedules.public') }}">
             <div class="filter-field">
-                <label for="tanggal">Pilih tanggal</label>
-                <input id="tanggal" name="tanggal" type="date" value="{{ $selectedDate->toDateString() }}" required>
+                <label for="tanggal">Tanggal (opsional)</label>
+                <input id="tanggal" name="tanggal" type="date" value="{{ $tanggalDipilih ? $selectedDate->toDateString() : '' }}">
+                <span class="filter-note">Kosongkan untuk melihat semua riwayat jadwal di area ini.</span>
             </div>
             <div class="filter-field">
-                <label for="lokasi">Lokasi</label>
-                <select id="lokasi" name="lokasi">
-                    <option value="">Semua lokasi</option>
+                <label for="lokasi">Area pengangkutan (wajib)</label>
+                <select id="lokasi" name="lokasi" required>
+                    <option value="" disabled @selected($selectedLocationId === null)>Pilih area</option>
                     @foreach ($locations as $location)
                         <option value="{{ $location->id_lokasi }}" @selected($selectedLocationId === $location->id_lokasi)>{{ $location->nama }}</option>
                     @endforeach
@@ -177,12 +179,22 @@
         <div class="content-grid">
             <section class="card table-card" aria-labelledby="table-title">
                 <div class="table-title">
-                    <h2 id="table-title">Jadwal per Area — {{ $weekdayLong[$selectedDate->dayOfWeek] }}, {{ $selectedDate->format('d') }} {{ $monthNames[$selectedDate->month] }}</h2>
-                    <p>{{ $rows->count() }} titik pengangkutan</p>
+                    <h2 id="table-title">
+                        @if ($tampilkanSemuaRiwayat)
+                            Semua Jadwal per Area
+                        @else
+                            Jadwal per Area — {{ $weekdayLong[$selectedDate->dayOfWeek] }}, {{ $selectedDate->format('d') }} {{ $monthNames[$selectedDate->month] }}
+                        @endif
+                    </h2>
+                    @if ($tampilkanSemuaRiwayat)
+                        <p>{{ $rows->count() }} jadwal pengangkutan di area ini</p>
+                    @else
+                        <p>{{ $rows->count() }} titik pengangkutan</p>
+                    @endif
                 </div>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>Area</th><th>Titik</th><th>Kategori</th><th>Jam Buang</th><th>Jam Angkut</th><th>Status</th></tr></thead>
+                        <thead><tr><th>Tanggal</th><th>Area</th><th>Titik</th><th>Kategori</th><th>Jam Buang</th><th>Jam Angkut</th><th>Status</th></tr></thead>
                         <tbody>
                         @forelse ($rows as $row)
                             @php
@@ -195,6 +207,7 @@
                                 };
                             @endphp
                             <tr>
+                                <td data-label="Tanggal">{{ $row['date']->format('d/m/Y') }}</td>
                                 <td data-label="Area">{{ $row['area'] }}</td>
                                 <td data-label="Titik">{{ $row['point'] }}</td>
                                 <td data-label="Kategori"><span class="category-badge {{ $categoryClass }}"><span class="category-dot"></span>{{ $schedule->category->nama }}</span></td>
@@ -203,7 +216,15 @@
                                 <td data-label="Status"><span class="status {{ $row['status'] === 'Sudah diangkut' ? 'done' : 'scheduled' }}">{{ $row['status'] }}</span></td>
                             </tr>
                         @empty
-                            <tr><td class="empty-cell" colspan="6"><div class="empty"><strong>Jadwal belum tersedia</strong>Tidak ada jadwal untuk tanggal atau lokasi yang dipilih. Coba pilih tanggal lain.</div></td></tr>
+                            <tr><td class="empty-cell" colspan="7"><div class="empty"><strong>Jadwal belum tersedia</strong>
+                                @if ($selectedLocationId === null)
+                                    Pilih lokasi untuk melihat jadwal.
+                                @elseif ($tampilkanSemuaRiwayat)
+                                    Tidak ada riwayat jadwal di area ini.
+                                @else
+                                    Tidak ada jadwal untuk tanggal atau lokasi yang dipilih. Coba pilih tanggal lain.
+                                @endif
+                            </div></td></tr>
                         @endforelse
                         </tbody>
                     </table>

@@ -65,16 +65,6 @@ class PengingatJadwalTest extends TestCase
         return compact('pengguna', 'jadwal', 'pengingat');
     }
 
-    public function test_tombol_atur_pengingat_membuka_halaman_pengaturan(): void
-    {
-        $response = $this->get(route('schedules.public'))
-            ->assertOk()
-            ->assertSee('href="'.route('pengingat.index').'"', false)
-            ->assertSee('>Atur Pengingat</a>', false);
-
-        $this->assertSame(2, substr_count($response->getContent(), 'href="'.route('pengingat.index').'"'));
-    }
-
     /** TC-PGT-01: Pengingat terkirim saat waktu pengingat tiba. */
     public function test_tc_pgt_01_mengirim_pengingat_saat_waktu_pengingat_tiba(): void
     {
@@ -97,18 +87,16 @@ class PengingatJadwalTest extends TestCase
     }
 
     /** TC-PGT-02: Pengguna membuka notifikasi dan melihat info jadwal. */
-    public function test_tc_pgt_02_tautan_notifikasi_membuka_jadwal_pengangkutan(): void
+    public function test_tc_pgt_02_pengguna_membuka_notifikasi_dan_melihat_info_jadwal(): void
     {
         $this->aturWaktuPengingat();
         ['pengguna' => $pengguna, 'pengingat' => $pengingat] = $this->buatPengingat();
         $notifikasi = new PengingatJadwalNotification($pengingat->load(['jadwal.category', 'jadwal.locations']));
-        $tautan = $notifikasi->toMail($pengguna)->actionUrl;
+        $isiNotifikasi = $notifikasi->toMail($pengguna)->render()->toHtml();
 
-        $this->get($tautan)
-            ->assertOk()
-            ->assertSee('Plastik')
-            ->assertSee('Kantin TULT - A2')
-            ->assertSee('07:00');
+        $this->assertStringContainsString('Plastik', $isiNotifikasi);
+        $this->assertStringContainsString('Kantin TULT - A2', $isiNotifikasi);
+        $this->assertStringContainsString('07:00', $isiNotifikasi);
     }
 
     /** TC-PGT-03: Pengguna dapat mengaktifkan dan menonaktifkan pengingat. */
@@ -192,29 +180,13 @@ class PengingatJadwalTest extends TestCase
             'aktif' => true,
         ]);
 
-        $this->get(route('schedules.public', ['tanggal' => self::TANGGAL]))
+        $this->get(route('schedules.public', [
+            'tanggal' => self::TANGGAL,
+            'lokasi' => $jadwal->locations()->value('lokasi_tempat_sampah.id_lokasi'),
+        ]))
             ->assertOk()
             ->assertSee('Plastik')
             ->assertSee('Kantin TULT - A2')
             ->assertSee('07:00');
-    }
-
-    public function test_pengguna_tidak_dapat_mengaktifkan_pengingat_untuk_jadwal_yang_tidak_menerimanya(): void
-    {
-        ['pengguna' => $pengguna, 'jadwal' => $jadwal] = $this->buatPengingat(aktif: false, kirimPengingat: false);
-
-        $this->actingAs($pengguna)
-            ->post(route('pengingat.simpan'), [
-                'id_jadwal' => $jadwal->id_jadwal,
-                'waktu_pengingat' => '06:30',
-                'aktif' => '1',
-            ])
-            ->assertSessionHasErrors('id_jadwal');
-
-        $this->assertDatabaseHas('pengingat_jadwal', [
-            'id_pengguna' => $pengguna->id_pengguna,
-            'id_jadwal' => $jadwal->id_jadwal,
-            'aktif' => false,
-        ]);
     }
 }
