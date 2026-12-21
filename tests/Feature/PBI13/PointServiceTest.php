@@ -72,7 +72,7 @@ class PointServiceTest extends TestCase
         $this->assertSame(0, TransaksiPoin::count());
     }
 
-    public function test_aturan_nonaktif_dan_pengurangan_tidak_dipakai(): void
+    public function test_tc_16_12_aturan_nonaktif_tidak_dipakai_point_engine(): void
     {
         $this->aturan(['status' => 'nonaktif']);
         $this->aturan(['jenis_aturan' => 'Pengurangan', 'satuan' => 'flat']);

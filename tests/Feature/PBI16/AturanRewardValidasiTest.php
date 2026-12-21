@@ -43,7 +43,7 @@ class AturanRewardValidasiTest extends TestCase
         $this->assertDatabaseCount('aturan_reward', 0);
     }
 
-    public function test_kategori_kosong_diizinkan_untuk_aturan_global(): void
+    public function test_tc_16_08_kategori_kosong_diizinkan_untuk_aturan_lintas_kategori(): void
     {
         $data = $this->dataAturanValid();
         $data['id_kategori'] = '';
