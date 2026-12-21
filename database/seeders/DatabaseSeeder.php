@@ -44,5 +44,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call(PanduanPemilahanSeeder::class);
+        $this->call(KategoriKontenSeeder::class);
+        $this->call(JenisSampahSeeder::class);
     }
 }
