@@ -36,10 +36,6 @@ abstract class DuskTestCase extends BaseTestCase
             // dan ketikan pada test berikutnya masuk ke popup, bukan ke form.
             '--disable-features=PasswordLeakDetection,PasswordCheck,PasswordManagerOnboarding',
             '--password-store=basic',
-            // Paksa bahasa Indonesia supaya <input type="time"> memakai format 24 jam.
-            // Di Chrome berbahasa Inggris (AS) muncul kolom AM/PM yang kosong saat test mengetik "07:00",
-            // sehingga form dianggap belum lengkap dan tidak pernah terkirim.
-            '--lang=id-ID',
             '--no-first-run',
             '--no-default-browser-check',
         ])->when(filter_var(env('DUSK_CHROME_COMPAT', false), FILTER_VALIDATE_BOOLEAN), function (Collection $items) {
@@ -58,7 +54,6 @@ abstract class DuskTestCase extends BaseTestCase
             'credentials_enable_service' => false,
             'profile.password_manager_enabled' => false,
             'profile.password_manager_leak_detection' => false,
-            'intl.accept_languages' => 'id-ID,id',
         ]);
 
         return RemoteWebDriver::create(

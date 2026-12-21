@@ -12,18 +12,15 @@
         ['Jadwal', route('schedules.public'), 'jadwal-pengangkutan*'],
     ];
     if ($penggunaNav) {
-        $tautanNav[] = ['Peta', route('peta.index'), 'peta*'];
         $tautanNav[] = ['Pindai QR', route('pindai.index'), 'pindai*'];
         $tautanNav[] = ['Aktivitas Saya', route('aktivitas.index'), 'aktivitas*'];
         $tautanNav[] = ['Pengingat', route('pengingat.index'), 'pengingat*'];
-        $tautanNav[] = ['Poin Saya', route('poin.index'), 'poin*'];
-        $tautanNav[] = ['Riwayat Poin', route('poin.riwayat'), 'transaksi*'];
+        $tautanNav[] = ['Riwayat Poin', route('poin.index'), 'poin*'];
         $tautanNav[] = ['Profil', route('profil.show'), 'profile*'];
     }
     if ($adminNav) {
         $tautanNav[] = ['Verifikasi', route('admin.verifikasi.index'), 'admin/verifikasi*'];
         $tautanNav[] = ['Aturan Reward Point', route('admin.aturan-reward.index'), 'admin/aturan-reward*'];
-        $tautanNav[] = ['QR Tong', route('admin.qr-tong.index'), 'admin/qr-tong*'];
         $tautanNav[] = ['Kelola Jadwal', route('admin.schedules.index'), 'admin/jadwal-pengangkutan*'];
         $tautanNav[] = ['Kelola Lokasi', route('admin.lokasi.index'), 'admin/lokasi*'];
         $tautanNav[] = ['Kelola Kategori', route('kategori.index'), 'kategori*'];
