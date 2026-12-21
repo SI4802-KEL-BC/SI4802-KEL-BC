@@ -7,7 +7,11 @@ use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\DataUji;
 use Tests\DuskTestCase;
 
-/** PBI-01 · Login, logout, dan profil lewat browser. */
+/**
+ * SCRUM-24 · PBI-1 CRUD Profil Pengguna — test browser (Chrome).
+ * Method test_tc_p01_xx mengikuti test case di dokumen (TC-P01-01 s.d. TC-P01-06);
+ * method lain menguji login/keluar yang dipakai semua halaman.
+ */
 class LoginTest extends DuskTestCase
 {
     use DatabaseTruncation;
@@ -89,8 +93,8 @@ class LoginTest extends DuskTestCase
         });
     }
 
-    /** TC-P01-01 lewat form registrasi. */
-    public function test_registrasi_akun_dari_halaman_login(): void
+    /** TC-P01-01 · Registrasi akun dengan data valid → akun dibuat dan bisa dipakai masuk. */
+    public function test_tc_p01_01_registrasi_akun_dengan_data_valid(): void
     {
         $this->browse(function (Browser $browser) {
             $browser->visit('/login')
@@ -110,10 +114,30 @@ class LoginTest extends DuskTestCase
                 ->press('Masuk')
                 ->waitForLocation('/pindai');
         });
+
+        $this->assertDatabaseHas('pengguna', ['nim_nip' => '102022400017', 'email_kampus' => 'nadia@student.test']);
     }
 
-    /** TC-P01-06: memilih Batal pada dialog konfirmasi, akun tetap aktif. */
-    public function test_batal_pada_dialog_nonaktifkan_akun(): void
+    /** TC-P01-04 · Nama lengkap dan email kampus dikosongkan → registrasi ditolak dengan pesan. */
+    public function test_tc_p01_04_registrasi_dengan_data_tidak_lengkap(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $browser->visit('/register')
+                ->type('nim_nip', '102022400017')
+                ->type('program_studi', 'S1 Sistem Informasi')
+                ->type('kata_sandi', 'rahasia123')
+                ->type('kata_sandi_confirmation', 'rahasia123')
+                ->press('Daftar')
+                ->waitForText('Nama lengkap wajib diisi.')
+                ->assertSee('Email kampus wajib diisi.')
+                ->assertPathIs('/register');
+        });
+
+        $this->assertDatabaseCount('pengguna', 0);
+    }
+
+    /** TC-P01-06 · Memilih Batal pada dialog nonaktifkan → status akun tetap Aktif. */
+    public function test_tc_p01_06_membatalkan_konfirmasi_nonaktifkan_akun(): void
     {
         $pengguna = $this->pengguna();
 
@@ -131,8 +155,8 @@ class LoginTest extends DuskTestCase
         $this->assertSame('aktif', $pengguna->fresh()->status_akun);
     }
 
-    /** TC-P01-03: menonaktifkan akun dengan konfirmasi dan kata sandi. */
-    public function test_nonaktifkan_akun_dengan_konfirmasi(): void
+    /** TC-P01-03 · Menonaktifkan akun dengan konfirmasi dan kata sandi → status Nonaktif. */
+    public function test_tc_p01_03_menonaktifkan_akun_dengan_konfirmasi(): void
     {
         $pengguna = $this->pengguna();
 
@@ -151,18 +175,40 @@ class LoginTest extends DuskTestCase
         $this->assertSame('nonaktif', $pengguna->fresh()->status_akun);
     }
 
-    public function test_ubah_profil(): void
+    /** TC-P01-02 · Mengubah nama panggilan dari "Nad" menjadi "Nadia" → profil tersimpan. */
+    public function test_tc_p01_02_mengubah_profil_dengan_data_valid(): void
     {
-        $pengguna = $this->pengguna();
+        $pengguna = $this->pengguna(['nama_panggilan' => 'Nad']);
 
         $this->browse(function (Browser $browser) use ($pengguna) {
             $browser->loginAs($pengguna)
                 ->visit('/profile/edit')
-                ->type('nama_panggilan', 'Dusky')
+                ->clear('nama_panggilan')
+                ->type('nama_panggilan', 'Nadia')
                 ->press('Simpan Perubahan')
                 ->waitForLocation('/profile')
                 ->assertSee('Profil berhasil diperbarui!')
-                ->assertSee('Dusky');
+                ->assertSee('Nadia');
         });
+
+        $this->assertSame('Nadia', $pengguna->fresh()->nama_panggilan);
+    }
+
+    /** TC-P01-05 · Nomor HP dengan format tidak sesuai → perubahan ditolak, diminta memperbaiki. */
+    public function test_tc_p01_05_mengubah_profil_dengan_data_tidak_valid(): void
+    {
+        $pengguna = $this->pengguna(['no_hp' => '081234567890']);
+
+        $this->browse(function (Browser $browser) use ($pengguna) {
+            $browser->loginAs($pengguna)
+                ->visit('/profile/edit')
+                ->clear('no_hp')
+                ->type('no_hp', 'nomor-hp')
+                ->press('Simpan Perubahan')
+                ->waitForText('Format nomor HP tidak valid.')
+                ->assertPathIs('/profile/edit');
+        });
+
+        $this->assertSame('081234567890', $pengguna->fresh()->no_hp);
     }
 }

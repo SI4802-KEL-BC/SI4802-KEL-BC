@@ -101,11 +101,11 @@ class DetailProfilPenggunaTest extends TestCase
         TransaksiPoin::factory()->create(['id_pengguna' => $pemilik->id_pengguna, 'jenis' => 'Perolehan', 'jumlah_poin' => 100]);
         TransaksiPoin::factory()->create(['id_pengguna' => $penggunaLain->id_pengguna, 'jenis' => 'Perolehan', 'jumlah_poin' => 900]);
 
+        // Dicek lewat data view: teks "900" selalu ada di halaman sebagai kelas warna text-slate-900.
         $this->actingAs($pemilik)->get(route('profil.show'))
             ->assertOk()
-            ->assertSee('2')
-            ->assertSee('100')
-            ->assertDontSee('900');
+            ->assertViewHas('ringkasan', fn (array $r) => $r['total'] === 2)
+            ->assertViewHas('saldoPoin', 100);
     }
 
     public function test_pengguna_tamu_diarahkan_ke_halaman_login(): void

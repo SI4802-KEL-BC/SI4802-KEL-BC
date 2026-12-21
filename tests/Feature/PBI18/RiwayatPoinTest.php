@@ -20,7 +20,7 @@ class RiwayatPoinTest extends TestCase
 
     public function test_pengunjung_tanpa_login_diarahkan_ke_login(): void
     {
-        $this->get(route('poin.index'))->assertRedirect(route('login'));
+        $this->get(route('poin.riwayat'))->assertRedirect(route('login'));
     }
 
     public function test_pengguna_hanya_melihat_transaksi_miliknya_sendiri(): void
@@ -38,7 +38,7 @@ class RiwayatPoinTest extends TestCase
         ]);
 
         $this->actingAs($pengguna)
-            ->get(route('poin.index'))
+            ->get(route('poin.riwayat'))
             ->assertOk()
             ->assertSee('Poin aktivitas saya')
             ->assertDontSee('Transaksi rahasia pengguna lain');
@@ -63,7 +63,7 @@ class RiwayatPoinTest extends TestCase
             'jumlah_poin' => 500,
         ]);
 
-        $response = $this->actingAs($pengguna)->get(route('poin.index'));
+        $response = $this->actingAs($pengguna)->get(route('poin.riwayat'));
 
         $response->assertOk();
         $this->assertSame([
@@ -95,7 +95,7 @@ class RiwayatPoinTest extends TestCase
             'keterangan' => 'Penukaran Oktober',
         ]);
 
-        $response = $this->actingAs($pengguna)->get(route('poin.index', [
+        $response = $this->actingAs($pengguna)->get(route('poin.riwayat', [
             'dari' => '2026-10-01',
             'sampai' => '2026-10-31',
             'jenis' => 'Perolehan',
@@ -125,7 +125,7 @@ class RiwayatPoinTest extends TestCase
         ]);
 
         $transaksi = $this->actingAs($pengguna)
-            ->get(route('poin.index', ['dari' => '2026-10-01', 'sampai' => '2026-10-31']))
+            ->get(route('poin.riwayat', ['dari' => '2026-10-01', 'sampai' => '2026-10-31']))
             ->assertOk()
             ->viewData('transaksi');
 
@@ -145,7 +145,7 @@ class RiwayatPoinTest extends TestCase
             'jenis' => 'Perolehan',
         ]);
 
-        $response = $this->actingAs($pengguna)->get(route('poin.index', [
+        $response = $this->actingAs($pengguna)->get(route('poin.riwayat', [
             'dari' => '2026-10-01',
             'sampai' => '2026-10-31',
             'jenis' => 'Perolehan',
@@ -163,7 +163,7 @@ class RiwayatPoinTest extends TestCase
     public function test_transaksi_tanpa_hasil_menampilkan_pesan_kosong(): void
     {
         $this->actingAs(Pengguna::factory()->create())
-            ->get(route('poin.index'))
+            ->get(route('poin.riwayat'))
             ->assertOk()
             ->assertSee('Belum ada transaksi poin')
             ->assertSee('Transaksi poin dari aktivitas dan penukaran akan muncul di sini.');
@@ -174,9 +174,9 @@ class RiwayatPoinTest extends TestCase
         $pengguna = Pengguna::factory()->create();
 
         $this->actingAs($pengguna)
-            ->from(route('poin.index'))
-            ->get(route('poin.index', ['dari' => '2026-10-31', 'sampai' => '2026-10-01']))
-            ->assertRedirect(route('poin.index'))
+            ->from(route('poin.riwayat'))
+            ->get(route('poin.riwayat', ['dari' => '2026-10-31', 'sampai' => '2026-10-01']))
+            ->assertRedirect(route('poin.riwayat'))
             ->assertSessionHasErrors('sampai');
     }
 }

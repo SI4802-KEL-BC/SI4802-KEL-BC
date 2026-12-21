@@ -29,16 +29,18 @@ class PointBalanceService
         $awalBulan = now()->startOfMonth();
         $akhirBulan = now()->endOfMonth();
         $transaksiPengguna = TransaksiPoin::query()->where('id_pengguna', $pengguna->getKey());
-        $saldoPoin = (int) (clone $transaksiPengguna)->sum('jumlah_poin');
+        // Rumus saldo yang sama dengan halaman Profil (PBI-2) dan Riwayat Poin (PBI-18).
+        $saldoPoin = TransaksiPoin::saldo($pengguna->getKey());
         $jumlahTransaksi = (int) (clone $transaksiPengguna)->count();
         $transaksiBulanIni = (clone $transaksiPengguna)
             ->whereBetween('tanggal', [$awalBulan, $akhirBulan]);
         $poinMasukBulanIni = (int) (clone $transaksiBulanIni)
             ->where('jenis', 'Perolehan')
             ->sum('jumlah_poin');
-        $koreksiBulanIni = abs((int) (clone $transaksiBulanIni)
+        $koreksiBulanIni = (int) (clone $transaksiBulanIni)
             ->where('jenis', '!=', 'Perolehan')
-            ->sum('jumlah_poin'));
+            ->selectRaw('COALESCE(SUM(ABS(jumlah_poin)), 0) AS total')
+            ->value('total');
 
         $aktivitasTerverifikasiBulanIni = AktivitasPemilahan::query()
             ->where('id_pengguna', $pengguna->getKey())

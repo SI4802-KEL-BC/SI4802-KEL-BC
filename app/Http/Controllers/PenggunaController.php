@@ -27,10 +27,8 @@ class PenggunaController extends Controller
         try {
             $user = Pengguna::query()->findOrFail($user->getKey());
             $ringkasan = AktivitasPemilahan::ringkasan($user);
-            $saldoPoin = (int) TransaksiPoin::query()
-                ->where('id_pengguna', $user->getKey())
-                ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'Perolehan' THEN jumlah_poin WHEN jenis IN ('Penukaran', 'Pengurangan') THEN -jumlah_poin ELSE 0 END), 0) AS saldo")
-                ->value('saldo');
+            // Rumus saldo yang sama dengan halaman Saldo (PBI-17) dan Riwayat Poin (PBI-18).
+            $saldoPoin = TransaksiPoin::saldo($user->getKey());
 
             return view('profil.show', [
                 'user' => $user,
@@ -69,7 +67,8 @@ class PenggunaController extends Controller
             'nama_lengkap' => ['required', 'string', 'max:100'],
             'nama_panggilan' => ['nullable', 'string', 'max:50'],
             'program_studi' => ['nullable', 'string', 'max:100'],
-            'no_hp' => ['nullable', 'regex:/^(\+62|0)[0-9]{8,13}$/'],
+            // Maks. 15 karakter, sama dengan kolom pengguna.no_hp.
+            'no_hp' => ['nullable', 'regex:/^(\+62[0-9]{8,12}|0[0-9]{8,14})$/'],
             'foto_profil' => [
                 'nullable',
                 'image',
