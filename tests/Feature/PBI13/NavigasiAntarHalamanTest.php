@@ -88,6 +88,7 @@ class NavigasiAntarHalamanTest extends TestCase
         $menuAktif = [
             'Aktivitas Saya' => url('/aktivitas'),          // PBI-14
             'Peta Tempat Sampah' => route('peta.index'),     // PBI-11
+            'Pengingat Jadwal' => route('pengingat.index'),  // PBI-9
             'Poin Saya' => route('poin.index'),              // PBI-17
             'Riwayat Poin' => route('poin.riwayat'),         // PBI-18
         ];
