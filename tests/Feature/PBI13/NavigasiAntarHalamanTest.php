@@ -77,16 +77,27 @@ class NavigasiAntarHalamanTest extends TestCase
     {
         $html = $this->actingAs(Pengguna::factory()->create())->get('/pindai')->assertOk()->getContent();
 
-        foreach (['Peta Tempat Sampah', 'Poin Saya', 'Alur Pengelolaan'] as $menu) {
+        // Hanya menu yang halamannya belum dibuat yang tampil nonaktif.
+        $this->assertMatchesRegularExpression(
+            '#<a href="\#"[^>]*aria-disabled="true"[^>]*>(?:(?!</a>).)*Alur Pengelolaan#s',
+            $html,
+            'Menu "Alur Pengelolaan" seharusnya nonaktif.'
+        );
+
+        // Menu milik PBI teman yang sudah jadi mengarah ke halamannya masing-masing.
+        $menuAktif = [
+            'Aktivitas Saya' => url('/aktivitas'),          // PBI-14
+            'Peta Tempat Sampah' => route('peta.index'),     // PBI-11
+            'Poin Saya' => route('poin.index'),              // PBI-17
+            'Riwayat Poin' => route('poin.riwayat'),         // PBI-18
+        ];
+        foreach ($menuAktif as $menu => $url) {
             $this->assertMatchesRegularExpression(
-                '#<a href="\#"[^>]*aria-disabled="true"[^>]*>(?:(?!</a>).)*'.preg_quote($menu, '#').'#s',
+                '#<a href="'.preg_quote($url, '#').'"(?:(?!aria-disabled)[^>])*>(?:(?!</a>).)*'.preg_quote($menu, '#').'#s',
                 $html,
-                "Menu \"$menu\" seharusnya nonaktif."
+                "Menu \"$menu\" seharusnya aktif dan mengarah ke $url."
             );
         }
-
-        // PBI-14: "Aktivitas Saya" sudah aktif dan mengarah ke riwayat.
-        $this->assertMatchesRegularExpression('#<a href="'.preg_quote(url('/aktivitas'), '#').'"(?:(?!aria-disabled)[^>])*>(?:(?!</a>).)*Aktivitas Saya#s', $html);
     }
 
     public function test_menu_pindai_qr_aktif_dan_disorot_di_halaman_pindai(): void
@@ -307,9 +318,11 @@ class NavigasiAntarHalamanTest extends TestCase
 
     public function test_halaman_publik_memuat_navigasi_bersama_dengan_tautan_masuk(): void
     {
+        // Halaman publik memakai layout utama: tamu hanya melihat menu publik plus tombol Masuk/Daftar.
         foreach ([route('home'), route('panduan.index'), route('schedules.public')] as $url) {
             $this->get($url)->assertOk()
-                ->assertSee('pk-nav-global', false)
+                ->assertSee('id="sidebar"', false)
+                ->assertSee('href="'.route('register').'"', false)
                 ->assertSee('href="'.route('login').'"', false)
                 ->assertSee('href="'.route('panduan.index').'"', false)
                 ->assertSee('href="'.route('schedules.public').'"', false)
@@ -321,9 +334,11 @@ class NavigasiAntarHalamanTest extends TestCase
     {
         $admin = Pengguna::factory()->admin()->create();
 
-        foreach ([route('admin.schedules.index'), route('kategori.index')] as $url) {
+        // Halaman admin teman (jadwal PBI-7, kategori PBI-4, lokasi PBI-10) memakai sidebar layout utama.
+        foreach ([route('admin.schedules.index'), route('kategori.index'), route('admin.lokasi.index')] as $url) {
             $this->actingAs($admin)->get($url)->assertOk()
-                ->assertSee('pk-nav-global', false)
+                ->assertSee('id="sidebar"', false)
+                ->assertDontSee('pk-nav-global', false)
                 ->assertSee('href="'.route('admin.verifikasi.index').'"', false)
                 ->assertSee('href="'.route('pindai.index').'"', false)
                 ->assertSee('action="'.route('logout').'"', false);
@@ -332,7 +347,7 @@ class NavigasiAntarHalamanTest extends TestCase
 
     public function test_sidebar_halaman_lokasi_menyambung_ke_modul_admin_lain(): void
     {
-        // Halaman lokasi (PBI-10) memakai layout titik/_layout dengan sidebar sendiri.
+        // Halaman lokasi (PBI-10) memakai titik/_layout yang kini berada di dalam layout utama.
         $this->actingAs(Pengguna::factory()->admin()->create())
             ->get(route('admin.lokasi.index'))->assertOk()
             ->assertSee('href="'.route('admin.verifikasi.index').'"', false)

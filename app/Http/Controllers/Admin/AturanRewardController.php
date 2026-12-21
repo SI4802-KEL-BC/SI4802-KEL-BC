@@ -36,7 +36,8 @@ class AturanRewardController extends Controller
     {
         $data = $this->validated($request);
         $data['kode_aturan'] = $this->kodeBerikutnya();
-        $data['poin_per_satuan'] = $this->nilaiBertanda($data);
+        // TC-16-03: nilai selalu disimpan positif; arah (tambah/kurang) ditentukan jenis_aturan.
+        $data['poin_per_satuan'] = (int) $data['nilai_poin'];
         $data['status'] = $request->boolean('aktif') ? 'aktif' : 'nonaktif';
         unset($data['nilai_poin'], $data['aktif']);
         $this->pastikanTidakBentrok($data);
@@ -48,7 +49,7 @@ class AturanRewardController extends Controller
     public function update(Request $request, AturanReward $aturan): RedirectResponse
     {
         $data = $this->validated($request);
-        $data['poin_per_satuan'] = $this->nilaiBertanda($data);
+        $data['poin_per_satuan'] = (int) $data['nilai_poin'];
         $data['status'] = $request->boolean('aktif') ? 'aktif' : 'nonaktif';
         unset($data['nilai_poin'], $data['aktif']);
         $this->pastikanTidakBentrok($data, $aturan);
@@ -79,18 +80,20 @@ class AturanRewardController extends Controller
             'id_kategori' => ['nullable', 'integer', 'exists:kategori_sampah,id_kategori'],
             'nilai_poin' => ['required', 'integer', 'min:1', 'max:1000000'],
             'satuan' => ['required', Rule::in(['per item', 'per kg', 'flat', 'pengali'])],
-            'batas_per_hari' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'berlaku_mulai' => ['nullable', 'date'],
+            // TC-16-10: batas harian, bila diisi, harus bilangan bulat > 0.
+            'batas_per_hari' => ['nullable', 'integer', 'min:1', 'max:100000000'],
+            // TC-16-08: tanggal berlaku wajib diisi dan berupa tanggal yang valid.
+            'berlaku_mulai' => ['required', 'date'],
             'syarat' => ['nullable', 'array'],
             'syarat.*' => ['string', Rule::in(array_keys(self::SYARAT))],
             'aktif' => ['sometimes', 'boolean'],
-        ], ['nilai_poin.min' => 'Nilai poin harus lebih besar dari 0.', 'batas_per_hari.min' => 'Batas harian tidak boleh negatif.']);
-    }
-
-    /** @param array<string, mixed> $data */
-    private function nilaiBertanda(array $data): int
-    {
-        return $data['jenis_aturan'] === 'Pengurangan' ? -(int) $data['nilai_poin'] : (int) $data['nilai_poin'];
+        ], [
+            'nilai_poin.min' => 'Nilai poin harus lebih besar dari 0.',
+            'batas_per_hari.min' => 'Batas harian harus lebih besar dari 0.',
+            'batas_per_hari.integer' => 'Batas harian harus berupa bilangan bulat.',
+            'berlaku_mulai.required' => 'Tanggal berlaku wajib diisi.',
+            'berlaku_mulai.date' => 'Tanggal berlaku tidak valid.',
+        ]);
     }
 
     /** @param array<string, mixed> $data */

@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AktivitasPemilahan;
+use App\Models\Pengguna;
+use App\Models\TransaksiPoin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use RuntimeException;
+use Throwable;
 
 /**
  * PBI-01: Pengelolaan Profil Pengguna
@@ -19,7 +24,31 @@ class PenggunaController extends Controller
     {
         $user = $request->user();
 
-        return view('profil.show', ['user' => $user]);
+        try {
+            $user = Pengguna::query()->findOrFail($user->getKey());
+            $ringkasan = AktivitasPemilahan::ringkasan($user);
+            // Rumus saldo yang sama dengan halaman Saldo (PBI-17) dan Riwayat Poin (PBI-18).
+            $saldoPoin = TransaksiPoin::saldo($user->getKey());
+
+            return view('profil.show', [
+                'user' => $user,
+                'ringkasan' => $ringkasan,
+                'saldoPoin' => $saldoPoin,
+                'gagalMemuat' => false,
+            ]);
+        } catch (Throwable $exception) {
+            Log::error('Gagal memuat detail profil pengguna.', [
+                'id_pengguna' => $request->user()?->getKey(),
+                'exception' => $exception,
+            ]);
+
+            return view('profil.show', [
+                'user' => $user,
+                'ringkasan' => ['total' => 0, 'terverifikasi' => 0],
+                'saldoPoin' => 0,
+                'gagalMemuat' => true,
+            ]);
+        }
     }
 
     public function edit(Request $request): View
@@ -38,7 +67,8 @@ class PenggunaController extends Controller
             'nama_lengkap' => ['required', 'string', 'max:100'],
             'nama_panggilan' => ['nullable', 'string', 'max:50'],
             'program_studi' => ['nullable', 'string', 'max:100'],
-            'no_hp' => ['nullable', 'regex:/^(\+62|0)[0-9]{8,13}$/'],
+            // Maks. 15 karakter, sama dengan kolom pengguna.no_hp.
+            'no_hp' => ['nullable', 'regex:/^(\+62[0-9]{8,12}|0[0-9]{8,14})$/'],
             'foto_profil' => [
                 'nullable',
                 'image',

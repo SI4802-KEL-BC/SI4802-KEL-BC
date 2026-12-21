@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 // PBI-13: tandai sesi pembuangan yang melewati batas waktu sebagai Kedaluwarsa.
 Schedule::command('sesi:kedaluwarsa')->everyMinute();
+Schedule::command('pengingat-jadwal:kirim')->everyMinute()->withoutOverlapping();

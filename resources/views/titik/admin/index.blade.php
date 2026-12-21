@@ -54,10 +54,11 @@
                                 @endforeach
                             </td>
                             <td><span class="badge {{ $t->status }}">{{ $t->status === 'aktif' ? 'Aktif' : 'Nonaktif' }}</span></td>
-                                <td class="aksi">
+                            <td class="aksi">
                                 <a class="lnk" href="{{ route('admin.lokasi.index', ['edit' => $t->id_lokasi] + request()->except(['edit', 'tambah'])) }}">Edit</a>
-                                 <form method="POST" action="{{ route('admin.lokasi.toggle', $t) }}"
+                                <form method="POST" action="{{ route('admin.lokasi.toggle', $t) }}"
                                       @if ($t->status === 'aktif') onsubmit="return confirm('Nonaktifkan lokasi ini? Titik tidak akan tampil di peta pengguna.')" @endif>
+                                    @csrf
                                     <button type="submit" class="lnk {{ $t->status === 'aktif' ? 'merah' : '' }}">{{ $t->status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                                 </form>
                             </td>

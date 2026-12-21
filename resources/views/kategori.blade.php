@@ -1,19 +1,15 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kelola Kategori Sampah</title>
-    <style>[x-cloak] { display: none !important; }</style>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Alpine.js CDN -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-</head>
-<body class="bg-slate-50 text-slate-800 antialiased">
-@include('partials.nav-global')
+@extends('layouts.app')
 
-<div class="space-y-6 p-6 max-w-7xl mx-auto" x-data="{
+@section('judul', 'Kelola Kategori Sampah')
+@section('halaman', 'Kelola Kategori')
+@section('lebar', 'max-w-7xl')
+
+@push('gaya')
+<style>[x-cloak] { display: none !important; }</style>
+@endpush
+
+@section('isi')
+<div class="space-y-6" x-data="{
     isEdit: false,
     id_kategori: null,
     nama_kategori: '',
@@ -23,6 +19,7 @@
     karakteristik: '',
     cara_penanganan: '',
     detailKategori: null,
+    konfirmasiNonaktifkan: null,
 
     resetForm() {
         this.isEdit = false;
@@ -49,11 +46,7 @@
 }">
 
     {{-- Notifikasi Flash Message --}}
-    @if (session('status'))
-        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs font-semibold text-emerald-800 shadow-sm">
-            {{ session('status') }}
-        </div>
-    @endif
+    {{-- Notifikasi berhasil ditampilkan layout utama (hilang sendiri setelah 5 detik). --}}
 
     @if ($errors->any())
         <div role="alert" class="rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-800">
@@ -90,8 +83,8 @@
                         <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/50 border-b border-slate-100">
                             <th class="px-4 py-3.5">Kategori</th>
                             <th class="px-4 py-3.5">Kode</th>
-                            <th class="px-4 py-3.5">Deskripsi</th>
-                            <th class="px-4 py-3.5">Cara Penanganan</th>
+                            <th class="hidden px-4 py-3.5 2xl:table-cell">Deskripsi</th>
+                            <th class="hidden px-4 py-3.5 2xl:table-cell">Cara Penanganan</th>
                             <th class="px-4 py-3.5">Status</th>
                             <th class="px-4 py-3.5 text-right">Aksi</th>
                         </tr>
@@ -108,8 +101,8 @@
                                 <td class="px-4 py-4 font-mono font-semibold text-slate-500">
                                     {{ $k->kode }}
                                 </td>
-                                <td class="px-4 py-4 text-slate-600">{{ $k->deskripsi ?: '-' }}</td>
-                                <td class="px-4 py-4 text-slate-600">{{ $k->cara_penanganan ?: '-' }}</td>
+                                <td class="hidden px-4 py-4 text-slate-600 2xl:table-cell">{{ $k->deskripsi ?: '-' }}</td>
+                                <td class="hidden px-4 py-4 text-slate-600 2xl:table-cell">{{ $k->cara_penanganan ?: '-' }}</td>
                                 <td class="px-4 py-4 whitespace-nowrap">
                                     @if ($k->status === 'aktif')
                                         <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
@@ -128,12 +121,17 @@
                                     <button type="button" @click="editKategori(JSON.parse($event.currentTarget.dataset.kategori))" data-kategori="{{ $k->toJson() }}" class="text-xs font-semibold text-slate-700 hover:text-emerald-700">
                                         Edit
                                     </button>
-                                    <form method="POST" action="{{ route('kategori.toggle', $k->id_kategori) }}" class="inline" data-action="{{ $k->status === 'aktif' ? 'deactivate' : 'activate' }}"
-                                          onsubmit="return this.dataset.action !== 'deactivate' || confirm('Nonaktifkan kategori ini?')">
+                                    <form method="POST" action="{{ route('kategori.toggle', $k->id_kategori) }}" class="inline">
                                         @csrf
-                                        <button type="submit" class="text-xs font-semibold {{ $k->status === 'aktif' ? 'text-rose-600 hover:text-rose-700' : 'text-emerald-600 hover:text-emerald-700' }}">
-                                            {{ $k->status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' }}
-                                        </button>
+                                        @if ($k->status === 'aktif')
+                                            <button type="button" @click="konfirmasiNonaktifkan = $event.currentTarget.closest('form')" class="text-xs font-semibold text-rose-600 hover:text-rose-700">
+                                                Nonaktifkan
+                                            </button>
+                                        @else
+                                            <button type="submit" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+                                                Aktifkan
+                                            </button>
+                                        @endif
                                     </form>
                                 </td>
                             </tr>
@@ -240,7 +238,22 @@
         </div>
     </div>
 
-</div>
+    <div x-cloak x-show="konfirmasiNonaktifkan" @keydown.escape.window="konfirmasiNonaktifkan = null"
+         class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4"
+         role="dialog" aria-modal="true" aria-labelledby="konfirmasiNonaktifkanTitle">
+        <div @click.outside="konfirmasiNonaktifkan = null" class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 id="konfirmasiNonaktifkanTitle" class="text-lg font-bold text-slate-900">Nonaktifkan Kategori</h2>
+            <p class="mt-2 text-sm text-slate-600">Apakah kamu yakin ingin menonaktifkan kategori ini?</p>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" @click="konfirmasiNonaktifkan = null" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+                <button type="button" @click="konfirmasiNonaktifkan.requestSubmit(); konfirmasiNonaktifkan = null" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Ya, Nonaktifkan</button>
+            </div>
+        </div>
+    </div>
 
-</body>
-</html>
+</div>
+@endsection
+
+@push('skrip')
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+@endpush
