@@ -28,4 +28,9 @@ class KategoriSampah extends Model
     {
         return $this->hasMany(PanduanPemilahan::class, 'id_kategori', 'id_kategori');
     }
+
+    public function jenisSampah(): HasMany
+    {
+        return $this->hasMany(JenisSampah::class, 'id_kategori', 'id_kategori');
+    }
 }

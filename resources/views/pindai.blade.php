@@ -35,10 +35,10 @@
 </div>
 
 @if ($errors->any())
-    <div role="alert" class="mt-6 flex items-start gap-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-5 py-4">
+    <div role="alert" data-notifikasi class="mt-6 flex items-start gap-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-5 py-4">
         <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#DC2626] text-white">@include('partials.ikon', ['n' => 'silang', 'c' => 'h-4 w-4'])</span>
         <div class="text-sm">
-            <p class="font-semibold text-[#B91C1C]">QR belum bisa dipakai</p>
+            <p class="font-semibold text-[#B91C1C]">{{ $errors->has('foto') ? 'Foto belum bisa dikirim' : 'QR belum bisa dipakai' }}</p>
             <p class="mt-0.5 text-[#0F2A1C]">{{ $errors->first() }}</p>
         </div>
     </div>
@@ -46,13 +46,19 @@
 
 {{-- Status sesi --}}
 @if ($sesiAktif)
-    <div class="mt-6 rounded-2xl border border-[#BBE5CA] bg-[#E8F7EE] px-5 py-4">
+    <div id="kartu-sesi" class="mt-6 rounded-2xl border border-[#BBE5CA] bg-[#E8F7EE] px-5 py-4"
+         data-url-status="{{ route('pindai.sesi.status', $sesiAktif->id_sesi) }}">
         <div class="flex items-start gap-3">
             <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#16A34A] text-white">@include('partials.ikon', ['n' => 'centang', 'c' => 'h-4 w-4'])</span>
             <div class="min-w-0 flex-1 text-sm">
                 <p class="font-semibold text-[#15803D]">QR berhasil dipindai di {{ $sesiAktif->lokasi->nama_lokasi ?? 'tempat sampah' }}</p>
-                <p class="mt-0.5 text-[#0F2A1C]">Silakan buang sampahmu sekarang. Kamera tempat sampah akan memotret sampah secara otomatis sebelum
-                    <strong>{{ $sesiAktif->kedaluwarsa_pada->format('H:i') }}</strong>.</p>
+                <p class="mt-0.5 text-[#0F2A1C]">Buang sampahmu lalu foto sampahnya di bawah sebelum
+                    <strong>{{ $sesiAktif->kedaluwarsa_pada->format('H:i') }}</strong>. Kamera tong juga bisa memotretnya otomatis.</p>
+                {{-- Diperbarui skrip di bawah: begitu foto masuk, halaman pindah ke hasil verifikasi. --}}
+                <p id="status-tunggu" role="status" aria-live="polite" class="mt-2 flex items-center gap-2 font-medium text-[#15803D]">
+                    <span class="h-2 w-2 animate-pulse rounded-full bg-[#16A34A]"></span>
+                    <span id="teks-tunggu">Menunggu foto sampahmu…</span>
+                </p>
                 <div class="mt-3 flex items-center gap-3">
                     <div class="h-2 flex-1 overflow-hidden rounded-full bg-white/70">
                         <div id="bilah-sesi" class="h-full rounded-full bg-[#16A34A] transition-[width] duration-1000 ease-linear" style="width: {{ $sessionTtl > 0 ? min(100, round($sisaDetik / $sessionTtl * 100)) : 0 }}%"></div>
@@ -73,6 +79,64 @@
 @endif
 
 <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    @if ($sesiAktif)
+    {{-- Sesi aktif: QR sudah dipindai, sekarang foto sampahnya (kamera deteksi otomatis atau upload). --}}
+    <section id="kartu-foto" class="self-start rounded-xl border border-[#E4EBE7] bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-8"
+             data-url-deteksi="{{ route('pindai.deteksi') }}" data-url-foto="{{ route('pindai.foto') }}"
+             data-ambang="{{ (float) config('pilahku.ambang_skor') }}">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-semibold">Foto Sampahmu</h2>
+            <span class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#E8F7EE] px-2.5 py-1 text-xs font-semibold text-[#15803D]">
+                <span class="h-1.5 w-1.5 rounded-full bg-[#16A34A]"></span> Deteksi otomatis
+            </span>
+        </div>
+        <p class="mt-1 text-sm text-[#6B7A72]">Arahkan kamera ke sampah yang kamu buang. Foto diambil otomatis setelah jenis sampahnya terdeteksi yakin.</p>
+
+        {{-- A. Kamera deteksi otomatis --}}
+        <div id="area-foto" class="relative mt-5 hidden overflow-hidden rounded-2xl bg-[#0F2A1C]">
+            <video id="video-foto" class="aspect-[4/3] w-full object-cover" playsinline muted></video>
+            <span id="label-deteksi" class="absolute left-3 top-3 hidden rounded-full bg-black/60 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-sm" aria-live="polite"></span>
+            <div id="panel-otomatis" class="absolute inset-x-3 bottom-3 hidden items-center justify-between gap-3 rounded-xl bg-[#16A34A] px-4 py-3 text-sm font-semibold text-white shadow-lg">
+                <span id="teks-otomatis">Terdeteksi</span>
+                <button type="button" id="batal-otomatis" class="rounded-lg bg-white/20 px-3 py-1.5 text-xs font-semibold hover:bg-white/30">Batal</button>
+            </div>
+        </div>
+        <div id="placeholder-foto" class="mt-5 flex flex-col items-center rounded-2xl border border-dashed border-[#D5E2DA] bg-[#F6FAF7] px-4 py-10 text-center">
+            <span class="grid h-14 w-14 place-items-center rounded-full bg-[#E8F7EE] text-[#16A34A]">@include('partials.ikon', ['n' => 'kamera', 'c' => 'h-7 w-7'])</span>
+            <p class="mt-3 text-sm font-semibold">Kamera untuk memotret sampah</p>
+            <p class="mt-1 max-w-xs text-xs text-[#6B7A72]">Gambar dari kamera hanya dikirim untuk dikenali jenisnya; yang disimpan hanya foto yang kamu kirim.</p>
+        </div>
+
+        <p id="status-foto" class="mt-3 hidden rounded-xl bg-[#F5F7F6] px-4 py-2.5 text-sm text-[#6B7A72]" role="status"></p>
+
+        <div class="mt-4 grid gap-2 sm:grid-cols-2">
+            <button type="button" id="tombol-buka-kamera"
+                    class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#16A34A] text-sm font-semibold text-white transition hover:bg-[#15803D] disabled:cursor-not-allowed disabled:opacity-50">
+                @include('partials.ikon', ['n' => 'kamera', 'c' => 'h-4 w-4'])
+                <span id="label-buka-kamera">Buka kamera</span>
+            </button>
+            <button type="button" id="tombol-ambil-foto" disabled
+                    class="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#16A34A] text-sm font-semibold text-[#15803D] transition hover:bg-[#F1FAF4] disabled:cursor-not-allowed disabled:opacity-50">
+                Ambil foto sekarang
+            </button>
+        </div>
+
+        {{-- B. Upload gambar --}}
+        <div class="mt-8 border-t border-[#EEF3F0] pt-6">
+            <h3 class="text-sm font-semibold">Atau upload foto</h3>
+            <p class="mt-1 text-xs text-[#6B7A72]">JPG atau PNG, maksimal 5 MB. Di HP, tombol ini juga bisa langsung membuka kamera.</p>
+            <form id="form-upload-foto" method="POST" action="{{ route('pindai.foto') }}" enctype="multipart/form-data" class="mt-3 space-y-3">
+                @csrf
+                <label for="input-foto" class="sr-only">Foto sampah</label>
+                <input id="input-foto" name="foto" type="file" accept="image/*" capture="environment" required
+                       class="block w-full text-sm text-[#4B5B53] file:mr-3 file:rounded-lg file:border-0 file:bg-[#E8F7EE] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#15803D] hover:file:bg-[#DCF3E5]">
+                <img id="pratinjau-foto" alt="Pratinjau foto sampah" class="hidden max-h-64 w-full rounded-xl border border-[#E4EBE7] object-contain">
+                <button type="submit" id="tombol-kirim-upload"
+                        class="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#16A34A] text-sm font-semibold text-white transition hover:bg-[#15803D] disabled:opacity-50">Kirim foto</button>
+            </form>
+        </div>
+    </section>
+    @else
     {{-- Kartu pemindai --}}
     <section class="self-start rounded-xl border border-[#E4EBE7] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 shadow-[0_1px_2px_rgba(15,42,28,.04)] sm:p-8">
         <div class="flex items-center justify-between">
@@ -114,7 +178,7 @@
             <form method="POST" action="{{ route('pindai.simpan') }}" class="mt-3 flex flex-col gap-3 sm:flex-row">
                 @csrf
                 <label for="kode_perangkat" class="sr-only">Kode tong</label>
-                <input id="kode_perangkat" name="kode_perangkat" type="text" value="{{ old('kode_perangkat') }}" maxlength="30" autocomplete="off" autocapitalize="characters"
+                <input id="kode_perangkat" name="kode_perangkat" type="text" value="{{ old('kode_perangkat', request('kode')) }}" maxlength="30" autocomplete="off" autocapitalize="characters"
                        placeholder="DEV-0001" required
                        class="h-11 flex-1 rounded-xl border border-[#D5E2DA] px-4 font-mono text-sm outline-none placeholder:text-[#9AAFA2] focus:border-[#16A34A] focus:ring-4 focus:ring-[#16A34A]/10">
                 <button type="submit" class="h-11 rounded-xl border border-[#16A34A] px-6 text-sm font-semibold text-[#15803D] transition hover:bg-[#F1FAF4]">Mulai Sesi</button>
@@ -126,7 +190,7 @@
             Kamera HP bawaan juga bisa dipakai: pindai QR-nya, lalu browser akan membuka halaman ini.
         </p>
     </section>
-
+    @endif
     {{-- Kolom kanan --}}
     <div class="space-y-6">
         <section class="rounded-xl border border-[#E4EBE7] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
@@ -135,7 +199,7 @@
                 @foreach ([
                     ['pin', 'Dekati tong sampah', 'Pilih tong yang sesuai dengan jenis sampahmu.'],
                     ['pindai', 'Pindai QR di tong', 'Pakai kamera HP atau tombol pindai di halaman ini.'],
-                    ['sampah', 'Buang sampahmu', 'Kamera tong memotret dan sistem memverifikasi secara otomatis.'],
+                    ['kamera', 'Foto sampahmu', 'Arahkan kamera ke sampah (atau upload foto); sistem memverifikasi otomatis.'],
                 ] as $i => [$ikonLangkah, $judulLangkah, $teksLangkah])
                     <li class="flex gap-3">
                         <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#E8F7EE] text-[#15803D]">@include('partials.ikon', ['n' => $ikonLangkah, 'c' => 'h-[18px] w-[18px]'])</span>
@@ -201,6 +265,47 @@
         }, 1000);
     })();
 
+    // --- Menunggu foto dari kamera tong: pindah ke hasil verifikasi begitu aktivitas tercatat ---
+    (function () {
+        const kartu = document.getElementById('kartu-sesi');
+        if (!kartu) return;
+        const url = kartu.dataset.urlStatus;
+        const teksTunggu = document.getElementById('teks-tunggu');
+        let pewaktu = null;
+
+        const berhenti = (pesan) => {
+            clearInterval(pewaktu);
+            if (pesan) teksTunggu.textContent = pesan;
+        };
+
+        async function periksa() {
+            try {
+                const r = await fetch(url, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                });
+                if ([401, 403, 404].includes(r.status)) { berhenti(); return; }
+                if (!r.ok) return;
+                const data = await r.json();
+
+                if (data.aktivitas) {
+                    berhenti('Foto diterima. Membuka hasil verifikasi…');
+                    location.assign(data.aktivitas.url);
+                } else if (data.status_sesi === 'Kedaluwarsa') {
+                    berhenti('Sesi berakhir tanpa foto. Pindai QR tong lagi untuk mencoba ulang.');
+                    setTimeout(() => location.reload(), 2500);
+                } else if (data.status_sesi !== 'Aktif') {
+                    berhenti();
+                    location.reload();
+                }
+            } catch (e) { /* jaringan putus: coba lagi di putaran berikutnya */ }
+        }
+
+        pewaktu = setInterval(periksa, 2000);
+        periksa();
+    })();
+
     // --- Pemindai QR kamera (HP & laptop) ---
     (function () {
         const tombol = document.getElementById('tombol-kamera');
@@ -210,6 +315,7 @@
         const placeholder = document.getElementById('placeholder-kamera');
         const status = document.getElementById('status-kamera');
         const dasar = @json(url('/pindai'));
+        if (!tombol) return; // sesi aktif: kartu pemindai QR diganti kartu foto sampah
         let stream = null, pewaktu = null;
 
         const info = (teks, galat) => {
@@ -305,6 +411,206 @@
             }, 300);
         });
         window.addEventListener('pagehide', berhenti);
+    })();
+
+    // --- Foto sampah saat sesi aktif: kamera deteksi otomatis (A), upload (B), kirim ke /pindai/foto (C) ---
+    (function () {
+        const kartu = document.getElementById('kartu-foto');
+        if (!kartu) return;
+
+        const urlDeteksi = kartu.dataset.urlDeteksi;
+        const urlFoto = kartu.dataset.urlFoto;
+        const ambang = parseFloat(kartu.dataset.ambang) || 0.7;
+        const token = document.querySelector('meta[name="csrf-token"]').content;
+        const PERLU_BERTURUT = 3;   // label sama & yakin sebanyak ini => foto diambil otomatis
+        const JEDA_DETEKSI = 1000;  // ms antar frame deteksi
+        const HITUNG_MUNDUR = 3;    // detik sebelum foto otomatis dikirim
+
+        const area = document.getElementById('area-foto');
+        const video = document.getElementById('video-foto');
+        const placeholder = document.getElementById('placeholder-foto');
+        const labelDeteksi = document.getElementById('label-deteksi');
+        const panelOtomatis = document.getElementById('panel-otomatis');
+        const teksOtomatis = document.getElementById('teks-otomatis');
+        const status = document.getElementById('status-foto');
+        const tombolKamera = document.getElementById('tombol-buka-kamera');
+        const labelKamera = document.getElementById('label-buka-kamera');
+        const tombolAmbil = document.getElementById('tombol-ambil-foto');
+
+        let stream = null, pewaktu = null, sibuk = false, mengirim = false;
+        let terakhir = null, berturut = 0, hitung = null, jedaUlang = 0;
+
+        const info = (teks, galat) => {
+            status.textContent = teks;
+            status.classList.remove('hidden');
+            status.classList.toggle('bg-[#FEF2F2]', !!galat);
+            status.classList.toggle('text-[#B91C1C]', !!galat);
+        };
+        const namaHasil = (d) => d.kategori || (d.label === 'lainnya' ? 'Bukan sampah yang dikenali' : 'Belum dikenali');
+        const persen = (skor) => Math.round(skor * 100) + '%';
+
+        // Kamera di browser hanya boleh di HTTPS atau localhost.
+        const bisaKamera = window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+        if (!bisaKamera) {
+            tombolKamera.disabled = true;
+            info('Kamera hanya bisa dipakai lewat HTTPS atau localhost. Silakan upload foto di bawah.', true);
+        }
+
+        function hentikanDeteksi() {
+            clearInterval(pewaktu); pewaktu = null;
+            batalOtomatis(false);
+        }
+
+        function matikanKamera() {
+            hentikanDeteksi();
+            if (stream) stream.getTracks().forEach((t) => t.stop());
+            stream = null;
+            area.classList.add('hidden'); placeholder.classList.remove('hidden');
+            labelDeteksi.classList.add('hidden');
+            tombolAmbil.disabled = true;
+            labelKamera.textContent = 'Buka kamera';
+        }
+
+        function gambarDariVideo(lebarMaks, kualitas) {
+            const lebar = Math.min(lebarMaks, video.videoWidth);
+            const tinggi = Math.round(video.videoHeight * lebar / video.videoWidth);
+            const kanvas = document.createElement('canvas');
+            kanvas.width = lebar; kanvas.height = tinggi;
+            kanvas.getContext('2d').drawImage(video, 0, 0, lebar, tinggi);
+            return new Promise((selesai) => kanvas.toBlob(selesai, 'image/jpeg', kualitas));
+        }
+
+        async function kirimFoto(blob, nama) {
+            if (mengirim) return;
+            mengirim = true;
+            hentikanDeteksi();
+            tombolAmbil.disabled = true; tombolKamera.disabled = true;
+            info('Mengirim foto dan memeriksa jenis sampah…');
+            const data = new FormData();
+            data.append('foto', blob, nama);
+            try {
+                const r = await fetch(urlFoto, {
+                    method: 'POST', body: data, credentials: 'same-origin',
+                    headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const isi = await r.json().catch(() => ({}));
+                if (r.ok && isi.redirect) {
+                    if (stream) stream.getTracks().forEach((t) => t.stop());
+                    info('Foto diterima. Membuka hasil verifikasi…');
+                    location.assign(isi.redirect);
+                    return;
+                }
+                const pesan = isi.message || (isi.errors && Object.values(isi.errors)[0][0]) || 'Foto gagal dikirim. Coba lagi.';
+                info(pesan, true);
+            } catch (e) {
+                info('Koneksi terputus. Coba kirim lagi.', true);
+            }
+            mengirim = false;
+            tombolKamera.disabled = !bisaKamera;
+            if (stream) { tombolAmbil.disabled = false; mulaiDeteksi(); }
+        }
+
+        async function ambilFotoPenuh() {
+            if (!stream || !video.videoWidth) return;
+            const blob = await gambarDariVideo(1600, 0.9);
+            if (blob) kirimFoto(blob, 'kamera.jpg');
+        }
+
+        function batalOtomatis(dariPengguna) {
+            clearInterval(hitung); hitung = null;
+            panelOtomatis.classList.add('hidden'); panelOtomatis.classList.remove('flex');
+            terakhir = null; berturut = 0;
+            if (dariPengguna) {
+                jedaUlang = Date.now() + 3000; // beri waktu memperbaiki posisi sampah
+                info('Pengambilan otomatis dibatalkan. Deteksi berjalan lagi sebentar lagi.');
+                mulaiDeteksi();
+            }
+        }
+
+        function mulaiHitungMundur(d) {
+            clearInterval(pewaktu); pewaktu = null; // berhenti mendeteksi selama hitung mundur
+            let sisa = HITUNG_MUNDUR;
+            const tulis = () => { teksOtomatis.textContent = `Terdeteksi: ${namaHasil(d)} ${persen(d.skor)} · foto dikirim dalam ${sisa}…`; };
+            tulis();
+            panelOtomatis.classList.remove('hidden'); panelOtomatis.classList.add('flex');
+            hitung = setInterval(() => {
+                sisa -= 1;
+                if (sisa <= 0) { clearInterval(hitung); hitung = null; panelOtomatis.classList.add('hidden'); ambilFotoPenuh(); return; }
+                tulis();
+            }, 1000);
+        }
+
+        async function deteksiSatuFrame() {
+            if (sibuk || mengirim || hitung || !video.videoWidth || Date.now() < jedaUlang) return;
+            sibuk = true;
+            try {
+                const blob = await gambarDariVideo(320, 0.7);
+                const data = new FormData();
+                data.append('foto', blob, 'frame.jpg');
+                const r = await fetch(urlDeteksi, {
+                    method: 'POST', body: data, credentials: 'same-origin',
+                    headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (r.status === 429) return; // terlalu sering: lewati satu frame
+                const d = await r.json();
+                if (!r.ok || !d.tersedia) {
+                    hentikanDeteksi();
+                    labelDeteksi.classList.add('hidden');
+                    info('Deteksi otomatis tidak tersedia, silakan upload foto atau tekan "Ambil foto sekarang".', true);
+                    return;
+                }
+                labelDeteksi.textContent = `${namaHasil(d)} · ${persen(d.skor)}`;
+                labelDeteksi.classList.remove('hidden');
+
+                const yakin = d.skor >= ambang && d.kategori && d.label !== 'lainnya';
+                berturut = yakin && terakhir === d.label ? berturut + 1 : (yakin ? 1 : 0);
+                terakhir = yakin ? d.label : null;
+                if (berturut >= PERLU_BERTURUT) mulaiHitungMundur(d);
+            } catch (e) {
+                /* satu frame gagal: coba lagi di putaran berikutnya */
+            } finally {
+                sibuk = false;
+            }
+        }
+
+        function mulaiDeteksi() {
+            if (pewaktu || !stream) return;
+            pewaktu = setInterval(deteksiSatuFrame, JEDA_DETEKSI);
+        }
+
+        tombolKamera.addEventListener('click', async () => {
+            if (stream) { matikanKamera(); return; }
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
+            } catch (e) {
+                info('Kamera tidak bisa dibuka (izin ditolak atau tidak ada kamera). Silakan upload foto di bawah.', true);
+                return;
+            }
+            video.srcObject = stream;
+            await video.play();
+            area.classList.remove('hidden'); placeholder.classList.add('hidden');
+            labelKamera.textContent = 'Matikan kamera';
+            tombolAmbil.disabled = false;
+            info('Arahkan kamera ke sampahmu…');
+            mulaiDeteksi();
+        });
+        tombolAmbil.addEventListener('click', ambilFotoPenuh);
+        document.getElementById('batal-otomatis').addEventListener('click', () => batalOtomatis(true));
+        window.addEventListener('pagehide', matikanKamera);
+
+        // B. Upload: pratinjau sebelum dikirim (form biasa, divalidasi server).
+        const inputFoto = document.getElementById('input-foto');
+        const pratinjau = document.getElementById('pratinjau-foto');
+        inputFoto.addEventListener('change', () => {
+            const file = inputFoto.files[0];
+            if (!file) { pratinjau.classList.add('hidden'); return; }
+            pratinjau.src = URL.createObjectURL(file);
+            pratinjau.classList.remove('hidden');
+        });
+        document.getElementById('form-upload-foto').addEventListener('submit', () => {
+            document.getElementById('tombol-kirim-upload').disabled = true;
+            hentikanDeteksi();
+        });
     })();
 </script>
 @endpush

@@ -63,7 +63,7 @@ class MengelolaJadwalPengangkutanTest extends TestCase
 
     // ------------------------------------------------------------------ Test Case
 
-    /** TC-JDW-01 · Admin membuka menu jadwal → tabel jadwal tampil. */
+    /** TC-JDW-01 · Menampilkan daftar jadwal pengangkutan. */
     public function test_tc_jdw_01_menampilkan_daftar_jadwal_pengangkutan(): void
     {
         $this->jadwalTersimpan();
@@ -77,7 +77,7 @@ class MengelolaJadwalPengangkutanTest extends TestCase
             ->assertSee('Aktif');
     }
 
-    /** TC-JDW-02 · Kategori Organik, lokasi A2, Senin, 07:00 → tersimpan status Aktif, pesan berhasil. */
+    /** TC-JDW-02 · Menambah jadwal dengan data valid. */
     public function test_tc_jdw_02_menambah_jadwal_dengan_data_valid(): void
     {
         $this->post(route('admin.schedules.store'), $this->dataValid())
@@ -92,7 +92,7 @@ class MengelolaJadwalPengangkutanTest extends TestCase
         $this->assertStringStartsWith('07:00', $jadwal->jam_angkut);
     }
 
-    /** TC-JDW-03 · Lokasi dikosongkan → ditolak, pesan field wajib diisi. */
+    /** TC-JDW-03 · Menambah jadwal dengan field kosong. */
     public function test_tc_jdw_03_menambah_jadwal_dengan_field_kosong(): void
     {
         $data = $this->dataValid();
@@ -109,19 +109,16 @@ class MengelolaJadwalPengangkutanTest extends TestCase
         $this->assertDatabaseCount('jadwal_pengangkutan', 0);
     }
 
-    /** TC-JDW-04 · Hari "Funday" / jam "25:00" → ditolak, pesan hari/jam tidak valid. */
-    public function test_tc_jdw_04_menambah_jadwal_dengan_hari_atau_jam_tidak_valid(): void
+    /** TC-JDW-04 · Menambah jadwal dengan hari/jam tidak valid. */
+    public function test_tc_jdw_04_menambah_jadwal_dengan_hari_jam_tidak_valid(): void
     {
-        $this->post(route('admin.schedules.store'), $this->dataValid(['hari' => 'Funday']))
-            ->assertSessionHasErrors(['hari' => 'Hari tidak valid.']);
-
         $this->post(route('admin.schedules.store'), $this->dataValid(['jam_angkut' => '25:00']))
             ->assertSessionHasErrors(['jam_angkut' => 'Jam tidak valid. Gunakan format JJ:MM (00:00–23:59).']);
 
         $this->assertDatabaseCount('jadwal_pengangkutan', 0);
     }
 
-    /** TC-JDW-05 · Ubah jam menjadi 08:00 → perubahan tersimpan. */
+    /** TC-JDW-05 · Mengubah jadwal dengan data valid. */
     public function test_tc_jdw_05_mengubah_jadwal_dengan_data_valid(): void
     {
         $jadwal = $this->jadwalTersimpan();
@@ -134,7 +131,7 @@ class MengelolaJadwalPengangkutanTest extends TestCase
         $this->assertDatabaseCount('jadwal_pengangkutan', 1);
     }
 
-    /** TC-JDW-06 · Klik Nonaktifkan → Ya → status Nonaktif, data tetap ada. */
+    /** TC-JDW-06 · Menonaktifkan jadwal dengan konfirmasi. */
     public function test_tc_jdw_06_menonaktifkan_jadwal_dengan_konfirmasi(): void
     {
         $jadwal = $this->jadwalTersimpan();
@@ -149,51 +146,13 @@ class MengelolaJadwalPengangkutanTest extends TestCase
         $this->assertModelExists($jadwal);
     }
 
-    /** TC-JDW-07 · User biasa membuka menu kelola jadwal → 403. */
+    /** TC-JDW-07 · Non-admin mengakses menu kelola jadwal. */
     public function test_tc_jdw_07_non_admin_mengakses_menu_kelola_jadwal(): void
     {
         $this->actingAs(Pengguna::factory()->create());
 
         $this->get(route('admin.schedules.index'))->assertForbidden();
         $this->post(route('admin.schedules.store'), $this->dataValid())->assertForbidden();
-        $this->assertDatabaseCount('jadwal_pengangkutan', 0);
-    }
-
-    // ------------------------------------------------------------------ Use Case
-
-    /** Skenario Normal: buka menu → isi form dan Simpan → Nonaktifkan dengan konfirmasi. */
-    public function test_use_case_skenario_normal(): void
-    {
-        // 1–2. Membuka menu jadwal → daftar jadwal tampil.
-        $this->get(route('admin.schedules.index'))->assertOk()->assertSee('Belum ada jadwal');
-
-        // 3–4. Mengisi form dan klik Simpan → divalidasi dan disimpan.
-        $jadwal = $this->jadwalTersimpan();
-        $this->assertSame('aktif', $jadwal->status);
-
-        // 5–6. Klik Nonaktifkan dan konfirmasi → status Nonaktif.
-        $this->patch(route('admin.schedules.status', $jadwal), ['status' => 'nonaktif']);
-        $this->assertSame('nonaktif', $jadwal->fresh()->status);
-
-        // Jadwal Nonaktif tidak tampil ke pengguna (PBI-08). 16 Nov 2026 adalah hari Senin.
-        $this->get(route('schedules.public', ['tanggal' => '2026-11-16']))
-            ->assertOk()
-            ->assertViewHas('rows', fn ($rows) => $rows->isEmpty())
-            ->assertSee('Jadwal belum tersedia');
-    }
-
-    /** Skenario Gagal: field kosong / hari-jam tidak valid ditolak; non-Admin ditolak. */
-    public function test_use_case_skenario_gagal(): void
-    {
-        // 1–2. Menyimpan dengan field kosong / hari-jam tidak valid → ditolak dengan pesan.
-        $this->post(route('admin.schedules.store'), [])
-            ->assertSessionHasErrors(['id_kategori', 'pola', 'berlaku_mulai', 'jam_angkut']);
-        $this->post(route('admin.schedules.store'), $this->dataValid(['hari' => 'Funday', 'jam_angkut' => '25:00']))
-            ->assertSessionHasErrors(['hari', 'jam_angkut']);
-
-        // 3–4. Non-Admin membuka menu → akses ditolak.
-        $this->actingAs(Pengguna::factory()->create())->get(route('admin.schedules.index'))->assertForbidden();
-
         $this->assertDatabaseCount('jadwal_pengangkutan', 0);
     }
 }

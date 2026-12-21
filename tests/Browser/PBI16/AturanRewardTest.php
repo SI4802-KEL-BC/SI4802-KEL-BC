@@ -9,13 +9,17 @@ use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\DataUji;
 use Tests\DuskTestCase;
 
-/** PBI-16 · Mengelola aturan reward point lewat browser. */
+/**
+ * SCRUM-39 · PBI-16 CRUD Aturan Reward Point — test browser (Chrome).
+ * Method test_tc_16_xx mengikuti test case di dokumen (TC-16-01 s.d. TC-16-13).
+ */
 class AturanRewardTest extends DuskTestCase
 {
     use DatabaseTruncation;
     use DataUji;
 
-    public function test_admin_melihat_daftar_dan_menambah_aturan_reward(): void
+    /** TC-16-02 · Tambah aturan Penambahan → tersimpan Aktif dan muncul di tabel. */
+    public function test_tc_16_02_tambah_aturan_penambahan(): void
     {
         $kategori = KategoriSampah::factory()->create(['nama_kategori' => 'Kertas']);
         $namaAturan = 'Reward Kertas Dusk';
@@ -47,7 +51,8 @@ class AturanRewardTest extends DuskTestCase
         ]);
     }
 
-    public function test_admin_mengubah_aturan_reward(): void
+    /** TC-16-04 · Ubah aturan (nilai poin, satuan) → perubahan tersimpan. */
+    public function test_tc_16_04_ubah_aturan_reward(): void
     {
         $aturan = AturanReward::factory()->create();
 
@@ -68,7 +73,8 @@ class AturanRewardTest extends DuskTestCase
         $this->assertSame('per kg', $aturan->fresh()->satuan);
     }
 
-    public function test_admin_menonaktifkan_aturan_reward(): void
+    /** TC-16-05 · Klik Nonaktifkan → status Nonaktif, data tidak terhapus. */
+    public function test_tc_16_05_nonaktifkan_aturan(): void
     {
         $aturan = AturanReward::factory()->create();
 
@@ -84,7 +90,8 @@ class AturanRewardTest extends DuskTestCase
         $this->assertSame('nonaktif', $aturan->fresh()->status);
     }
 
-    public function test_admin_mendapat_pesan_saat_nilai_poin_tidak_valid(): void
+    /** TC-16-09 · Nilai poin 0 → ditolak dengan pesan, data tidak tersimpan. */
+    public function test_tc_16_09_nilai_poin_tidak_valid(): void
     {
         $this->browse(function (Browser $browser): void {
             $browser->loginAs($this->admin())
@@ -101,7 +108,8 @@ class AturanRewardTest extends DuskTestCase
         $this->assertDatabaseMissing('aturan_reward', ['nama_aturan' => 'Reward Tidak Valid']);
     }
 
-    public function test_admin_melihat_aturan_yang_sudah_ada(): void
+    /** TC-16-01 · Admin membuka /admin/aturan-reward → tabel menampilkan aturan dengan nilai dan status. */
+    public function test_tc_16_01_melihat_daftar_aturan_reward(): void
     {
         $aturan = AturanReward::factory()->create([
             'kode_aturan' => 'RWD-16',
@@ -119,7 +127,8 @@ class AturanRewardTest extends DuskTestCase
         });
     }
 
-    public function test_admin_menambah_aturan_pengurangan_dari_form(): void
+    /** TC-16-03 · Tambah aturan Pengurangan "Koreksi salah kategori" nilai 10 → tersimpan. */
+    public function test_tc_16_03_tambah_aturan_pengurangan(): void
     {
         $kategori = KategoriSampah::factory()->create(['nama_kategori' => 'Kertas']);
 
@@ -143,7 +152,8 @@ class AturanRewardTest extends DuskTestCase
         ]);
     }
 
-    public function test_admin_mengaktifkan_kembali_aturan_nonaktif_dari_daftar(): void
+    /** TC-16-06 · Klik Aktifkan pada aturan Nonaktif → status Aktif. */
+    public function test_tc_16_06_aktifkan_kembali_aturan(): void
     {
         $aturan = AturanReward::factory()->create(['status' => 'nonaktif']);
 
@@ -159,9 +169,13 @@ class AturanRewardTest extends DuskTestCase
         $this->assertSame('aktif', $aturan->fresh()->status);
     }
 
-    public function test_pengguna_biasa_tidak_bisa_membuka_pengelolaan_aturan_reward(): void
+    /** TC-16-13 · Tanpa login → redirect login; user biasa → 403. */
+    public function test_tc_16_13_akses_tanpa_login_atau_user_biasa(): void
     {
         $this->browse(function (Browser $browser): void {
+            $browser->visit('/admin/aturan-reward')
+                ->assertPathIs('/login');
+
             $browser->loginAs($this->pengguna())
                 ->visit('/admin/aturan-reward')
                 ->assertSee('403');

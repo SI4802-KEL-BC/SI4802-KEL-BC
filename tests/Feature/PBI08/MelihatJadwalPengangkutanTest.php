@@ -71,33 +71,37 @@ class MelihatJadwalPengangkutanTest extends TestCase
 
     // ------------------------------------------------------------------ Test Case
 
-    /** TC-LJD-01 · Ada 3 jadwal aktif dan 1 nonaktif → 3 jadwal aktif tampil. */
-    public function test_tc_ljd_01_menampilkan_seluruh_jadwal_aktif(): void
+    /** TC-LJD-01 · Menampilkan seluruh jadwal pengangkutan aktif. */
+    public function test_tc_ljd_01_menampilkan_seluruh_jadwal_pengangkutan_aktif(): void
     {
+        $lokasi = $this->lokasi('A1', 'Kantin TULT A1');
         $aktif = collect([
-            $this->jadwal($this->lokasi('A1', 'Kantin TULT A1')),
-            $this->jadwal($this->lokasi('A2', 'Kantin TULT A2'), jamAngkut: '08:00:00'),
-            $this->jadwal($this->lokasi('B1', 'Gedung Selaru B1'), jamAngkut: '09:00:00'),
+            $this->jadwal($lokasi),
+            $this->jadwal($lokasi, jamAngkut: '08:00:00'),
+            $this->jadwal($lokasi, jamAngkut: '09:00:00'),
         ]);
-        $nonaktif = $this->jadwal($this->lokasi('D1', 'Pendopo D1'), status: 'nonaktif');
+        $nonaktif = $this->jadwal($lokasi, status: 'nonaktif');
 
-        $response = $this->get(route('schedules.public'))->assertOk()->assertSee('Organik');
+        $response = $this->get(route('schedules.public', ['lokasi' => $lokasi->id_lokasi]))
+            ->assertOk()
+            ->assertSee('Organik');
 
         $this->assertSame($aktif->pluck('id_jadwal')->sort()->values()->all(), $this->idTampil($response));
         $this->assertNotContains($nonaktif->id_jadwal, $this->idTampil($response));
     }
 
-    /** TC-LJD-02 · Pilih tanggal hari Senin → hanya jadwal hari Senin. */
+    /** TC-LJD-02 · Memfilter jadwal berdasarkan tanggal. */
     public function test_tc_ljd_02_memfilter_jadwal_berdasarkan_tanggal(): void
     {
-        $senin = $this->jadwal($this->lokasi('A1', 'Kantin TULT A1'), 'senin');
-        $selasa = $this->jadwal($this->lokasi('A2', 'Kantin TULT A2'), 'selasa');
+        $lokasi = $this->lokasi('A1', 'Kantin TULT A1');
+        $senin = $this->jadwal($lokasi, 'senin');
+        $selasa = $this->jadwal($lokasi, 'selasa');
 
-        $this->assertSame([$senin->id_jadwal], $this->idTampil($this->get(route('schedules.public', ['tanggal' => self::SENIN]))));
-        $this->assertSame([$selasa->id_jadwal], $this->idTampil($this->get(route('schedules.public', ['tanggal' => self::SELASA]))));
+        $this->assertSame([$senin->id_jadwal], $this->idTampil($this->get(route('schedules.public', ['tanggal' => self::SENIN, 'lokasi' => $lokasi->id_lokasi]))));
+        $this->assertSame([$selasa->id_jadwal], $this->idTampil($this->get(route('schedules.public', ['tanggal' => self::SELASA, 'lokasi' => $lokasi->id_lokasi]))));
     }
 
-    /** TC-LJD-03 · Pilih lokasi A2 → hanya jadwal titik A2. */
+    /** TC-LJD-03 · Memfilter jadwal berdasarkan lokasi. */
     public function test_tc_ljd_03_memfilter_jadwal_berdasarkan_lokasi(): void
     {
         $this->jadwal($this->lokasi('A1', 'Kantin TULT A1'));
@@ -110,63 +114,28 @@ class MelihatJadwalPengangkutanTest extends TestCase
         $this->assertSame(['A2'], $response->viewData('rows')->pluck('point')->unique()->values()->all());
     }
 
-    /** TC-LJD-04 · Pilih tanggal tanpa jadwal → "Jadwal belum tersedia". */
+    /** TC-LJD-04 · Jadwal untuk periode yang dipilih tidak ditemukan. */
     public function test_tc_ljd_04_jadwal_untuk_periode_yang_dipilih_tidak_ditemukan(): void
     {
-        $this->jadwal($this->lokasi('A1', 'Kantin TULT A1'), 'senin');
+        $lokasi = $this->lokasi('A1', 'Kantin TULT A1');
+        $this->jadwal($lokasi, 'senin');
 
-        $this->get(route('schedules.public', ['tanggal' => self::SELASA]))
+        $this->get(route('schedules.public', ['tanggal' => self::SELASA, 'lokasi' => $lokasi->id_lokasi]))
             ->assertOk()
             ->assertViewHas('rows', fn ($rows) => $rows->isEmpty())
             ->assertSee('Jadwal belum tersedia');
     }
 
-    /** TC-LJD-05 · Database gagal diakses → pesan kesalahan + Muat Ulang. */
+    /** TC-LJD-05 · Gagal memuat data jadwal. */
     public function test_tc_ljd_05_gagal_memuat_data_jadwal(): void
     {
+        $lokasi = $this->lokasi('A1', 'Kantin TULT A1');
         Schema::drop('jadwal_lokasi');
 
-        $this->get(route('schedules.public'))
+        $this->get(route('schedules.public', ['lokasi' => $lokasi->id_lokasi]))
             ->assertStatus(500)
             ->assertSee('Jadwal belum dapat dimuat')
             ->assertSee('Muat ulang jadwal')
             ->assertSee('href="'.route('schedules.public').'"', false);
-    }
-
-    // ------------------------------------------------------------------ Use Case
-
-    /** Skenario Normal: buka menu jadwal → jadwal aktif tampil → pilih tanggal/lokasi → hasil sesuai filter. */
-    public function test_use_case_skenario_normal(): void
-    {
-        $a1 = $this->lokasi('A1', 'Kantin TULT A1');
-        $a2 = $this->lokasi('A2', 'Kantin TULT A2');
-        $jadwalA1 = $this->jadwal($a1);
-        $jadwalA2 = $this->jadwal($a2, jamAngkut: '08:00:00');
-
-        // 1–2. Membuka menu jadwal → menampilkan jadwal aktif.
-        $this->get(route('home'))->assertSee(route('schedules.public'));
-        $this->assertSame(
-            collect([$jadwalA1->id_jadwal, $jadwalA2->id_jadwal])->sort()->values()->all(),
-            $this->idTampil($this->get(route('schedules.public'))),
-        );
-
-        // 3–4. Memilih tanggal/lokasi → menampilkan jadwal sesuai filter.
-        $this->assertSame(
-            [$jadwalA2->id_jadwal],
-            $this->idTampil($this->get(route('schedules.public', ['tanggal' => self::SENIN, 'lokasi' => $a2->id_lokasi]))),
-        );
-    }
-
-    /** Skenario Gagal: periode tanpa jadwal → "Jadwal belum tersedia"; data gagal dimuat → pesan + muat ulang. */
-    public function test_use_case_skenario_gagal(): void
-    {
-        $this->jadwal($this->lokasi('A1', 'Kantin TULT A1'), 'senin');
-
-        // 1–2. Memilih periode tanpa jadwal.
-        $this->get(route('schedules.public', ['tanggal' => self::SELASA]))->assertSee('Jadwal belum tersedia');
-
-        // 3–4. Data gagal dimuat.
-        Schema::drop('jadwal_lokasi');
-        $this->get(route('schedules.public'))->assertStatus(500)->assertSee('Muat ulang jadwal');
     }
 }

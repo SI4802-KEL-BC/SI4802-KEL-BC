@@ -9,7 +9,11 @@
         @section('lebar', 'max-w-6xl')              → lebar konten (opsional)
         @section('polos', '1')                      → tanpa sidebar & topbar (mis. halaman login)
         @push('navbar-aksi') ... @endpush           → elemen tambahan di kanan topbar
+        @push('gaya') <link …> / <style>…</style> @endpush → CSS tambahan halaman di <head>
         @push('skrip') <script>…</script> @endpush  → skrip di akhir <body>
+
+    Notifikasi: elemen ber-atribut data-notifikasi hilang sendiri setelah 5 detik (bisa diatur, mis. data-notifikasi="8000")
+    dan punya tombol tutup bila memuat [data-tutup-notifikasi]. Flash session('status' | 'success' | 'error') sudah otomatis.
 
     Variabel opsional (boleh dibagikan lewat View::share / view composer):
         $saldoPoin  → angka saldo poin pengguna, tampil sebagai pil di topbar.
@@ -21,16 +25,28 @@
     $adalahAdmin = strtolower((string) ($pengguna->peran ?? '')) === 'admin'; // selaras dengan middleware role:admin
 
     // Menu sidebar. 'siap' = halaman sudah dibuat; selain itu tampil redup (milik PBI lain).
+    // 'publik' = bisa dibuka tanpa login (Beranda, Panduan, Jadwal); tamu hanya melihat menu publik.
     $menuUtama = [
-        ['label' => 'Beranda', 'ikon' => 'beranda', 'url' => route('home'), 'pola' => '/', 'siap' => true],
-        ['label' => 'Panduan Pemilahan', 'ikon' => 'buku', 'url' => route('panduan.index'), 'pola' => 'panduan*', 'siap' => true],
-        ['label' => 'Jadwal Pengangkutan', 'ikon' => 'kalender', 'url' => route('schedules.public'), 'pola' => 'jadwal-pengangkutan*', 'siap' => true],
-        ['label' => 'Peta Tempat Sampah', 'ikon' => 'pin', 'url' => '#', 'pola' => 'lokasi*', 'siap' => false],
+        ['label' => 'Beranda', 'ikon' => 'beranda', 'url' => route('home'), 'pola' => '/', 'siap' => true, 'publik' => true],
+        ['label' => 'Panduan Pemilahan', 'ikon' => 'buku', 'url' => route('panduan.index'), 'pola' => 'panduan*', 'siap' => true, 'publik' => true],
+        ['label' => 'Jadwal Pengangkutan', 'ikon' => 'kalender', 'url' => route('schedules.public'), 'pola' => 'jadwal-pengangkutan*', 'siap' => true, 'publik' => true],
+        ['label' => 'Peta Tempat Sampah', 'ikon' => 'pin', 'url' => route('peta.index'), 'pola' => 'peta*', 'siap' => true],
         ['label' => 'Pindai QR', 'ikon' => 'pindai', 'url' => url('/pindai'), 'pola' => 'pindai*', 'siap' => true],
         ['label' => 'Aktivitas Saya', 'ikon' => 'daftar', 'url' => url('/aktivitas'), 'pola' => 'aktivitas*', 'siap' => true],
-        ['label' => 'Riwayat Poin', 'ikon' => 'koin', 'url' => route('poin.index'), 'pola' => 'poin*', 'siap' => true],
+        ['label' => 'Poin Saya', 'ikon' => 'koin', 'url' => route('poin.index'), 'pola' => 'poin*', 'siap' => true], // PBI-17
+        ['label' => 'Riwayat Poin', 'ikon' => 'daftar', 'url' => route('poin.riwayat'), 'pola' => 'transaksi*', 'siap' => true], // PBI-18
         ['label' => 'Alur Pengelolaan', 'ikon' => 'alur', 'url' => '#', 'pola' => 'alur*', 'siap' => false],
     ];
+    if (! $pengguna) {
+        $menuUtama = array_values(array_filter($menuUtama, fn ($item) => $item['publik'] ?? false));
+    }
+
+    // Notifikasi flash dari controller semua modul (status / success = berhasil, error = gagal).
+    $notifikasi = collect([
+        ['pesan' => session('status'), 'jenis' => 'berhasil'],
+        ['pesan' => session('success'), 'jenis' => 'berhasil'],
+        ['pesan' => session('error'), 'jenis' => 'gagal'],
+    ])->filter(fn ($n) => is_string($n['pesan']) && $n['pesan'] !== '');
     $menuAdmin = [
         ['label' => 'Verifikasi Manual', 'ikon' => 'perisai', 'url' => url('/admin/verifikasi'), 'pola' => 'admin/verifikasi*', 'siap' => true],
         ['label' => 'Aturan Reward Point', 'ikon' => 'koin', 'url' => route('admin.aturan-reward.index'), 'pola' => 'admin/aturan-reward*', 'siap' => true],
@@ -39,6 +55,10 @@
         ['label' => 'Kelola Lokasi', 'ikon' => 'pin', 'url' => route('admin.lokasi.index'), 'pola' => 'admin/lokasi*', 'siap' => true],
         ['label' => 'Kelola Kategori', 'ikon' => 'sampah', 'url' => route('kategori.index'), 'pola' => 'kategori*', 'siap' => true],
     ];
+    // PBI-13: simulator kamera tong hanya untuk demo/pengujian, tidak tampil di production.
+    if (! app()->isProduction()) {
+        $menuAdmin[] = ['label' => 'Simulator Tong', 'ikon' => 'kamera', 'url' => route('admin.simulator-tong.index'), 'pola' => 'admin/simulator-tong*', 'siap' => true];
+    }
     $polos = trim($__env->yieldContent('polos')) !== '';
 @endphp
 <!DOCTYPE html>
@@ -59,7 +79,11 @@
         ::selection { background: #BBF7D0; color: #0B2E1D; }
         #sidebar nav::-webkit-scrollbar { width: 6px; }
         #sidebar nav::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .12); border-radius: 9999px; }
+        [x-cloak] { display: none !important; }
+        [data-notifikasi] { transition: opacity .35s ease, transform .35s ease; }
+        [data-notifikasi].pk-menghilang { opacity: 0; transform: translateY(-4px); }
     </style>
+    @stack('gaya')
 </head>
 <body class="min-h-full bg-[#F5F7F6] text-[#0F2A1C] antialiased">
 
@@ -125,20 +149,25 @@
             @endif
         </nav>
 
-        {{-- Profil --}}
+        {{-- Profil (atau Masuk/Daftar untuk tamu) --}}
         <div class="border-t border-white/[.06] p-3">
-            <a href="{{ route('profil.show') }}" class="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/[.06]" title="Lihat profil">
-                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-[13px] font-semibold ring-1 ring-white/15">{{ $inisial ?: 'P' }}</span>
-                <div class="min-w-0 leading-tight">
-                    <p class="truncate text-[13px] font-semibold">{{ $namaPengguna }}</p>
-                    <p class="truncate text-[11px] text-white/50">{{ $adalahAdmin ? 'Admin' : 'Civitas Academica' }}@isset($saldoPoin) · {{ number_format($saldoPoin, 0, ',', '.') }} poin @endisset</p>
-                </div>
-            </a>
             @auth
+                <a href="{{ route('profil.show') }}" class="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/[.06]" title="Lihat profil">
+                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-[13px] font-semibold ring-1 ring-white/15">{{ $inisial ?: 'P' }}</span>
+                    <div class="min-w-0 leading-tight">
+                        <p class="truncate text-[13px] font-semibold">{{ $namaPengguna }}</p>
+                        <p class="truncate text-[11px] text-white/50">{{ $adalahAdmin ? 'Admin' : 'Civitas Academica' }}@isset($saldoPoin) · {{ number_format($saldoPoin, 0, ',', '.') }} poin @endisset</p>
+                    </div>
+                </a>
                 <form method="POST" action="{{ route('logout') }}" class="mt-1">
                     @csrf
                     <button type="submit" class="w-full rounded-lg px-3 py-2 text-left text-[13px] font-medium text-white/70 hover:bg-white/[.06] hover:text-white">Keluar</button>
                 </form>
+            @else
+                <div class="grid grid-cols-2 gap-2">
+                    <a href="{{ route('login') }}" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#16A34A] text-[13px] font-semibold text-white hover:bg-[#15803D]">Masuk</a>
+                    <a href="{{ route('register') }}" class="inline-flex h-9 items-center justify-center rounded-lg text-[13px] font-semibold text-white/80 ring-1 ring-white/20 hover:bg-white/[.06] hover:text-white">Daftar</a>
+                </div>
             @endauth
         </div>
     </aside>
@@ -167,22 +196,32 @@
                 </span>
             @endisset
 
-            <div class="flex items-center gap-3 border-l border-[#E4EBE7] pl-3 sm:pl-4">
-                <div class="hidden text-right leading-tight sm:block">
-                    <p class="text-[13px] font-semibold">{{ $namaPengguna }}</p>
-                    <p class="text-[11px] text-[#6B7A72]">{{ $adalahAdmin ? 'Admin' : 'Civitas Academica' }}</p>
+            @auth
+                <a href="{{ route('profil.show') }}" class="flex items-center gap-3 border-l border-[#E4EBE7] pl-3 sm:pl-4" title="Lihat profil">
+                    <div class="hidden text-right leading-tight sm:block">
+                        <p class="text-[13px] font-semibold">{{ $namaPengguna }}</p>
+                        <p class="text-[11px] text-[#6B7A72]">{{ $adalahAdmin ? 'Admin' : 'Civitas Academica' }}</p>
+                    </div>
+                    <span class="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#22C55E] to-[#15803D] text-[13px] font-semibold text-white ring-2 ring-white shadow-sm">{{ $inisial ?: 'P' }}</span>
+                </a>
+            @else
+                <div class="flex items-center gap-2 border-l border-[#E4EBE7] pl-3 sm:pl-4">
+                    <a href="{{ route('register') }}" class="hidden h-9 items-center rounded-lg px-3 text-sm font-semibold text-[#0F2A1C] hover:bg-[#F1F5F3] sm:inline-flex">Daftar</a>
+                    <a href="{{ route('login') }}" class="inline-flex h-9 items-center rounded-lg bg-[#16A34A] px-4 text-sm font-semibold text-white shadow-sm hover:bg-[#15803D]">Masuk</a>
                 </div>
-                <span class="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#22C55E] to-[#15803D] text-[13px] font-semibold text-white ring-2 ring-white shadow-sm" title="{{ $namaPengguna }}">{{ $inisial ?: 'P' }}</span>
-            </div>
+            @endauth
         </header>
 
         <main class="mx-auto w-full @yield('lebar', 'max-w-6xl') px-4 py-8 sm:px-8 lg:py-10">
-            @if (session('status'))
-                <div role="status" class="mb-6 flex items-start gap-3 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-sm text-[#166534] shadow-sm">
-                    <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#16A34A] text-white">@include('partials.ikon', ['n' => 'centang', 'c' => 'h-3 w-3'])</span>
-                    <span class="font-medium">{{ session('status') }}</span>
+            @foreach ($notifikasi as $n)
+                @php $berhasil = $n['jenis'] === 'berhasil'; @endphp
+                <div role="{{ $berhasil ? 'status' : 'alert' }}" data-notifikasi
+                     class="mb-6 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm {{ $berhasil ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]' : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]' }}">
+                    <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-white {{ $berhasil ? 'bg-[#16A34A]' : 'bg-[#DC2626]' }}">@include('partials.ikon', ['n' => $berhasil ? 'centang' : 'silang', 'c' => 'h-3 w-3'])</span>
+                    <span class="flex-1 font-medium">{{ $n['pesan'] }}</span>
+                    <button type="button" data-tutup-notifikasi class="-my-1 -mr-1 rounded-md p-1 opacity-60 hover:opacity-100" aria-label="Tutup notifikasi">@include('partials.ikon', ['n' => 'silang', 'c' => 'h-4 w-4'])</button>
                 </div>
-            @endif
+            @endforeach
 
             @yield('isi')
         </main>
@@ -195,6 +234,26 @@
         document.getElementById('lapisan-sidebar')?.classList.toggle('hidden', !buka);
     }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleSidebar(false); });
+
+    // Semua notifikasi/pop up ([data-notifikasi]) hilang sendiri setelah 5 detik; bisa juga ditutup manual.
+    (function () {
+        const hilangkan = (el) => {
+            if (!el.isConnected || el.classList.contains('pk-menghilang')) return;
+            el.classList.add('pk-menghilang');
+            setTimeout(() => el.remove(), 400);
+        };
+        const pasang = (el) => {
+            if (el.dataset.notifikasiTerpasang) return;
+            el.dataset.notifikasiTerpasang = '1';
+            const lama = parseInt(el.dataset.notifikasi, 10) || 5000;
+            setTimeout(() => hilangkan(el), lama);
+            el.querySelector('[data-tutup-notifikasi]')?.addEventListener('click', () => hilangkan(el));
+        };
+        const pindai = () => document.querySelectorAll('[data-notifikasi]').forEach(pasang);
+        document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', pindai) : pindai();
+        // Notifikasi yang muncul belakangan (dibuat skrip halaman) juga ikut hilang sendiri.
+        new MutationObserver(pindai).observe(document.documentElement, { childList: true, subtree: true });
+    })();
 </script>
 @stack('skrip')
 </body>
