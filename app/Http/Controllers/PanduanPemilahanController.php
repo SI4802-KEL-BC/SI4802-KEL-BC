@@ -31,11 +31,15 @@ class PanduanPemilahanController extends Controller
                     ]);
                 }
 
+                $pola = '%'.mb_strtolower($searchKeyword).'%';
                 $jenisSampah = JenisSampah::query()
                     ->with('kategori')
                     ->where('diterima', true)
                     ->whereHas('kategori', fn ($query) => $query->where('status', 'aktif'))
-                    ->whereRaw('LOWER(nama_jenis) LIKE ?', ['%'.mb_strtolower($searchKeyword).'%'])
+                    // Cocokkan nama jenis ("botol") atau nama kategorinya ("organik").
+                    ->where(fn ($query) => $query
+                        ->whereRaw('LOWER(nama_jenis) LIKE ?', [$pola])
+                        ->orWhereHas('kategori', fn ($kategori) => $kategori->whereRaw('LOWER(nama_kategori) LIKE ?', [$pola])))
                     ->orderBy('nama_jenis')
                     ->get();
             }

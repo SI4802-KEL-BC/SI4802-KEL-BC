@@ -41,10 +41,14 @@
                 'bg-rose-500' => '#e11d48',
                 default => '#059669',
             };
-            $contohSampah = collect(preg_split('/[,;\n]+/', $kategori->karakteristik ?? ''))
+            $karakteristikSampah = collect(preg_split('/[,;\n]+/', $kategori->karakteristik ?? ''))
                 ->map(fn ($item) => trim($item))
                 ->filter()
                 ->values();
+            // Contoh sampah = "Jenis Sampah" yang dikelola Admin di Kelola Kategori (juga dipakai pencarian Panduan).
+            // Bila belum ada, pakai isian teks karakteristik seperti sebelumnya.
+            $jenisDiterima = $kategori->jenisSampah()->where('diterima', true)->orderBy('nama_jenis')->pluck('nama_jenis');
+            $contohSampah = $jenisDiterima->isNotEmpty() ? $jenisDiterima : $karakteristikSampah;
         @endphp
 
         <article class="overflow-hidden rounded-3xl border border-[#dce8e0] bg-white shadow-sm">
@@ -115,9 +119,9 @@
             <aside class="space-y-5">
                 <section class="rounded-2xl border border-[#dce8e0] bg-white p-5 shadow-sm sm:p-6" aria-labelledby="karakteristikTitle">
                     <h2 id="karakteristikTitle" class="text-base font-extrabold text-[#173b2d]">Karakteristik</h2>
-                    @if ($contohSampah->isNotEmpty())
+                    @if ($karakteristikSampah->isNotEmpty())
                         <ul class="mt-3 space-y-2.5 text-sm leading-6 text-slate-600">
-                            @foreach ($contohSampah as $karakteristik)
+                            @foreach ($karakteristikSampah as $karakteristik)
                                 <li class="flex gap-2"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: {{ $warnaHex }}" aria-hidden="true"></span><span>{{ $karakteristik }}</span></li>
                             @endforeach
                         </ul>

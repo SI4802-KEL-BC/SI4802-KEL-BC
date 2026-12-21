@@ -256,7 +256,8 @@
             for (const field of ['id_kategori', 'interval_hari', 'hari_ke', 'hari', 'berlaku_mulai', 'berlaku_sampai', 'jam_buang_mulai', 'jam_buang_selesai', 'jam_angkut', 'catatan']) {
                 if (schedule[field] !== null && schedule[field] !== undefined) {
                     const input = document.getElementById(field);
-                    if (input) input.value = schedule[field];
+                    // Kolom TIME dari database berformat JJ:MM:DD, sedangkan validasi meminta JJ:MM.
+                    if (input) input.value = field.startsWith('jam_') ? String(schedule[field]).slice(0, 5) : schedule[field];
                 }
             }
             const pattern = document.querySelector(`input[name="pola"][value="${schedule.pola}"]`);
