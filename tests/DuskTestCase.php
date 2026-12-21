@@ -38,6 +38,9 @@ abstract class DuskTestCase extends BaseTestCase
             '--password-store=basic',
             '--no-first-run',
             '--no-default-browser-check',
+            // Pakai bahasa Indonesia supaya input jam berformat 24 jam. Dengan bahasa Inggris (AS),
+            // Chrome menampilkan kolom AM/PM yang tidak terisi saat test mengetik "07:00".
+            '--lang=id-ID',
         ])->when(filter_var(env('DUSK_CHROME_COMPAT', false), FILTER_VALIDATE_BOOLEAN), function (Collection $items) {
             // Opsional: untuk laptop yang Chrome-nya gagal dibuka oleh Dusk (masalah GPU/sandbox).
             // Isi DUSK_CHROME_COMPAT=true di .env.dusk.local. Bawaannya mati karena di mode berjendela
@@ -54,6 +57,7 @@ abstract class DuskTestCase extends BaseTestCase
             'credentials_enable_service' => false,
             'profile.password_manager_enabled' => false,
             'profile.password_manager_leak_detection' => false,
+            'intl.accept_languages' => 'id-ID,id',
         ]);
 
         return RemoteWebDriver::create(
