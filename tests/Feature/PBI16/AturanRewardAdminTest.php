@@ -155,15 +155,13 @@ class AturanRewardAdminTest extends TestCase
         $this->put(route('admin.aturan-reward.update', $aturan), $this->dataAturanValid([
             'nama_aturan' => $aturan->nama_aturan,
             'nilai_poin' => 6,
-        ]))->assertSessionHasNoErrors();
+        ]))
+            ->assertRedirect(route('admin.aturan-reward.index'))
+            ->assertSessionHas('status', 'Aturan reward berhasil diperbarui.')
+            ->assertSessionHasNoErrors();
 
         $this->assertSame(6, $aturan->fresh()->poin_per_satuan);
         $this->assertSame(25, $transaksiLama->fresh()->jumlah_poin);
-    }
-
-    public function test_tc_16_12_point_engine_mengabaikan_aturan_nonaktif(): void
-    {
-        $this->markTestIncomplete('PointService is a temporary PBI-13 stub; verify this contract when the Point Engine is implemented.');
     }
 
     /** @return array<string, mixed> */
