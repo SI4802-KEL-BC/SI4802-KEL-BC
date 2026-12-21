@@ -33,6 +33,7 @@
         ['label' => 'Peta Tempat Sampah', 'ikon' => 'pin', 'url' => route('peta.index'), 'pola' => 'peta*', 'siap' => true],
         ['label' => 'Pindai QR', 'ikon' => 'pindai', 'url' => url('/pindai'), 'pola' => 'pindai*', 'siap' => true],
         ['label' => 'Aktivitas Saya', 'ikon' => 'daftar', 'url' => url('/aktivitas'), 'pola' => 'aktivitas*', 'siap' => true],
+        ['label' => 'Pengingat Jadwal', 'ikon' => 'jam', 'url' => route('pengingat.index'), 'pola' => 'pengingat*', 'siap' => true], // PBI-9
         ['label' => 'Poin Saya', 'ikon' => 'koin', 'url' => route('poin.index'), 'pola' => 'poin*', 'siap' => true], // PBI-17
         ['label' => 'Riwayat Poin', 'ikon' => 'daftar', 'url' => route('poin.riwayat'), 'pola' => 'transaksi*', 'siap' => true], // PBI-18
         ['label' => 'Alur Pengelolaan', 'ikon' => 'alur', 'url' => '#', 'pola' => 'alur*', 'siap' => false],
