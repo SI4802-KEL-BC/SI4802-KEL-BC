@@ -8,13 +8,13 @@ use Tests\DuskTestCase;
 class ExampleTest extends DuskTestCase
 {
     /**
-     * A basic browser test example.
+     * Halaman beranda PilahKu dapat dibuka di browser.
      */
     public function test_basic_example(): void
     {
         $this->browse(function (Browser $browser) {
             $browser->visit('/')
-                ->waitForText("Let's get started");
+                ->assertTitleContains('PilahKu');
         });
     }
 }

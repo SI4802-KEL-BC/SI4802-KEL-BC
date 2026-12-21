@@ -35,8 +35,29 @@ class BrowserLambat extends Browser
         return $this->jedaSetelahAksi();
     }
 
+    /**
+     * Gulir elemen ke tengah layar sebelum diklik. Tanpa ini elemen bisa berada tepat di bawah
+     * header yang menempel di atas halaman, sehingga klik mengenai header (ElementClickIntercepted).
+     */
+    protected function gulirKeTengah($elemen): void
+    {
+        try {
+            $this->driver->executeScript("arguments[0].scrollIntoView({ block: 'center', inline: 'nearest' });", [$elemen]);
+        } catch (\Throwable) {
+            // Elemen belum ada: biarkan aksi aslinya yang melaporkan kesalahan.
+        }
+    }
+
     public function click($selector = null)
     {
+        if ($selector !== null) {
+            try {
+                $this->gulirKeTengah($this->resolver->findOrFail($selector));
+            } catch (\Throwable) {
+                // Selector tidak ditemukan: parent::click akan melaporkan kesalahannya.
+            }
+        }
+
         parent::click($selector);
 
         return $this->jedaSetelahAksi();
@@ -51,6 +72,12 @@ class BrowserLambat extends Browser
 
     public function press($button)
     {
+        try {
+            $this->gulirKeTengah($this->resolver->resolveForButtonPress($button));
+        } catch (\Throwable) {
+            // Tombol tidak ditemukan: parent::press akan melaporkan kesalahannya.
+        }
+
         parent::press($button);
 
         return $this->jedaSetelahAksi();
