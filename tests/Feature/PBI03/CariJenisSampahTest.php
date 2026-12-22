@@ -34,7 +34,7 @@ class CariJenisSampahTest extends TestCase
 
     public function test_tc_p03_03_keyword_tidak_ditemukan_menampilkan_pesan(): void
     {
-        $this->get(route('panduan.index', ['keyword' => 'sampah tidak dikenal 1234']))
+        $this->get(route('panduan.index', ['keyword' => 'jambu air']))
             ->assertOk()
             ->assertSee('Jenis sampah tidak ditemukan');
     }
@@ -43,7 +43,7 @@ class CariJenisSampahTest extends TestCase
     {
         $jenis = $this->buatJenisSampah();
 
-        $this->get(route('panduan.index', ['keyword' => 'sampah tidak dikenal 1234']))
+        $this->get(route('panduan.index', ['keyword' => 'jambu air']))
             ->assertOk()
             ->assertSee('Jenis sampah tidak ditemukan');
 
