@@ -19,6 +19,7 @@ class RiwayatPoinController extends Controller
         $transaksiPengguna = TransaksiPoin::query()->where('id_pengguna', $penggunaId);
 
         $transaksi = (clone $transaksiPengguna)
+            ->with('aturan')
             ->when($filter['dari'] ?? null, fn ($query, $tanggal) => $query->whereDate('tanggal', '>=', $tanggal))
             ->when($filter['sampai'] ?? null, fn ($query, $tanggal) => $query->whereDate('tanggal', '<=', $tanggal))
             ->when($filter['jenis'] ?? null, fn ($query, $jenis) => $query->where('jenis', $jenis))
@@ -37,6 +38,7 @@ class RiwayatPoinController extends Controller
             'transaksi' => $transaksi,
             'filter' => $filter,
             'jenisTransaksi' => (clone $transaksiPengguna)->select('jenis')->distinct()->orderBy('jenis')->pluck('jenis'),
+            'saldoPoin' => TransaksiPoin::saldo((int) $penggunaId),
             'ringkasan' => [
                 'saldo' => $poinDiperoleh - $poinDigunakan,
                 'diperoleh' => $poinDiperoleh,

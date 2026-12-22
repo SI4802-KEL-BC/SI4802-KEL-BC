@@ -86,6 +86,7 @@ class PointBalanceService
             'aturanAktif' => AturanReward::query()
                 ->with('kategori')
                 ->where('status', 'aktif')
+                ->where('jenis_aturan', 'Penambahan')
                 ->where(function ($query): void {
                     $query->whereNull('berlaku_mulai')->orWhereDate('berlaku_mulai', '<=', today());
                 })

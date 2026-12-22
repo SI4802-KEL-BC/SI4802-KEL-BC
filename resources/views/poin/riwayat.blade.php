@@ -87,7 +87,7 @@
                     <tr>
                         <th scope="col" class="px-5 py-3">Tanggal &amp; waktu</th>
                         <th scope="col" class="px-5 py-3">Jenis</th>
-                        <th scope="col" class="px-5 py-3">Keterangan</th>
+                        <th scope="col" class="px-5 py-3">Aturan reward / keterangan</th>
                         <th scope="col" class="px-5 py-3 text-right">Perubahan poin</th>
                     </tr>
                 </thead>
@@ -99,7 +99,12 @@
                             <td class="px-5 py-4">
                                 <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $perolehan ? 'bg-[#E8F7EE] text-[#15803D]' : 'bg-[#FEF3C7] text-[#92400E]' }}">{{ $item->jenis }}</span>
                             </td>
-                            <td class="px-5 py-4 text-[#4B5B53]">{{ $item->keterangan ?: '—' }}</td>
+                            <td class="px-5 py-4 text-[#4B5B53]">
+                                @if ($item->aturan)
+                                    <span class="block font-medium text-[#0F2A1C]">{{ $item->aturan->nama_aturan }}</span>
+                                @endif
+                                <span>{{ $item->keterangan ?: '—' }}</span>
+                            </td>
                             <td class="px-5 py-4 text-right font-semibold tabular-nums {{ $perolehan ? 'text-[#15803D]' : 'text-[#B45309]' }}">{{ $perolehan ? '+' : '−' }}{{ number_format(abs($item->jumlah_poin), 0, ',', '.') }} poin</td>
                         </tr>
                     @endforeach
@@ -114,6 +119,9 @@
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <p class="truncate text-sm font-semibold text-[#0B2E1D]">{{ $item->keterangan ?: $item->jenis }}</p>
+                            @if ($item->aturan)
+                                <p class="mt-1 text-xs font-medium text-[#15803D]">Aturan: {{ $item->aturan->nama_aturan }}</p>
+                            @endif
                             <p class="mt-1 text-xs text-[#6B7A72] tabular-nums">{{ $item->tanggal->locale('id')->translatedFormat('d M Y, H:i') }}</p>
                         </div>
                         <p class="shrink-0 text-sm font-semibold tabular-nums {{ $perolehan ? 'text-[#15803D]' : 'text-[#B45309]' }}">{{ $perolehan ? '+' : '−' }}{{ number_format(abs($item->jumlah_poin), 0, ',', '.') }}</p>

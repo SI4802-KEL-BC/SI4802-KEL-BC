@@ -2,8 +2,12 @@
 
 namespace Tests\Feature\PBI18;
 
+use App\Models\AktivitasPemilahan;
+use App\Models\AturanReward;
+use App\Models\KategoriSampah;
 use App\Models\Pengguna;
 use App\Models\TransaksiPoin;
+use App\Services\PointService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -71,6 +75,34 @@ class RiwayatPoinTest extends TestCase
             'diperoleh' => 100,
             'digunakan' => 30,
         ], $response->viewData('ringkasan'));
+    }
+
+    public function test_riwayat_menampilkan_aturan_pbi_16_yang_menghasilkan_perolehan(): void
+    {
+        $kategori = KategoriSampah::factory()->create(['nama_kategori' => 'Plastik']);
+        $aturan = AturanReward::factory()->create([
+            'id_kategori' => $kategori->id_kategori,
+            'kode_aturan' => 'RWD-01',
+            'nama_aturan' => 'Poin Plastik per Item',
+            'jenis_aturan' => 'Penambahan',
+            'poin_per_satuan' => 5,
+            'satuan' => 'per item',
+            'berlaku_mulai' => now()->subDay()->toDateString(),
+            'status' => 'aktif',
+        ]);
+        $aktivitas = AktivitasPemilahan::factory()->terverifikasi(0)->create([
+            'id_kategori' => $kategori->id_kategori,
+            'jumlah' => 3,
+        ]);
+
+        $this->assertSame(15, app(PointService::class)->berikanPoin($aktivitas));
+        $this->assertSame($aturan->id_aturan, (int) TransaksiPoin::sole()->id_aturan);
+
+        $this->actingAs($aktivitas->pengguna)
+            ->get(route('poin.riwayat'))
+            ->assertOk()
+            ->assertSee('Poin Plastik per Item')
+            ->assertSee('Poin aktivitas pemilahan');
     }
 
     public function test_filter_tanggal_dan_jenis_menghasilkan_transaksi_yang_cocok(): void
